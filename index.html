@@ -2248,8 +2248,41 @@
       return '';
     }
 
+    async function translateSingleJpLine(text) {
+      let indo = '';
+      let romaji = toKanaRomaji(text);
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=id&dt=t&dt=rm&q=${encodeURIComponent(text)}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && Array.isArray(data[0])) {
+            const tJoined = data[0].map(seg => (Array.isArray(seg) && typeof seg[0] === 'string') ? seg[0] : '').join('').trim();
+            const rJoined = data[0].map(seg => (Array.isArray(seg) && typeof seg[3] === 'string') ? seg[3] : '').join(' ').trim();
+            if (tJoined) indo = tJoined;
+            if (rJoined) romaji = rJoined;
+          }
+        }
+      } catch (_) {}
+      // Fallback for Kanji romaji if dt=rm with tl=id didn't return seg[3]
+      if (!romaji || hasJapanese(romaji)) {
+        try {
+          const rUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=en&dt=rm&q=${encodeURIComponent(text)}`;
+          const rRes = await fetch(rUrl);
+          if (rRes.ok) {
+            const rData = await rRes.json();
+            if (Array.isArray(rData) && Array.isArray(rData[0])) {
+              const rJoined = rData[0].map(seg => (Array.isArray(seg) && typeof seg[3] === 'string') ? seg[3] : '').join(' ').trim();
+              if (rJoined) romaji = rJoined;
+            }
+          }
+        } catch (_) {}
+      }
+      return { indo, romaji };
+    }
+
     async function fetchLineTranslations(lines) {
-      const cacheKey = `mix::${lines.join('\n')}`;
+      const cacheKey = `mix2::${lines.join('\n')}`;
       if (lyricsTransCache.has(cacheKey)) return lyricsTransCache.get(cacheKey);
 
       const results = lines.map(orig => {
@@ -2262,25 +2295,46 @@
         };
       });
 
-      const chunks = [];
+      // 1. Japanese lines: translate & romanize per unique line (prevents line merging!)
+      const jpMap = new Map();
+      results.forEach((r, idx) => {
+        const clean = r.orig.trim();
+        if (r.isJp && clean) {
+          if (!jpMap.has(clean)) jpMap.set(clean, []);
+          jpMap.get(clean).push(idx);
+        }
+      });
+      const jpEntries = Array.from(jpMap.entries());
+      for (let i = 0; i < jpEntries.length; i += 6) {
+        const batch = jpEntries.slice(i, i + 6);
+        await Promise.all(batch.map(async ([text, idxs]) => {
+          const { indo, romaji } = await translateSingleJpLine(text);
+          idxs.forEach(idx => {
+            if (indo) results[idx].indo = indo;
+            if (romaji) results[idx].romaji = romaji;
+          });
+        }));
+      }
+
+      // 2. Non-Japanese lines: fast chunked translation
+      const otherChunks = [];
       let cur = [];
       let curLen = 0;
-      lines.forEach((line, idx) => {
-        const clean = line.trim();
-        if (!clean) return;
+      results.forEach((r, idx) => {
+        const clean = r.orig.trim();
+        if (r.isJp || !clean) return;
         if (curLen + clean.length > 750 && cur.length) {
-          chunks.push(cur);
+          otherChunks.push(cur);
           cur = [];
           curLen = 0;
         }
-        cur.push({ idx, text: clean, isJp: results[idx].isJp });
+        cur.push({ idx, text: clean });
         curLen += clean.length + 1;
       });
-      if (cur.length) chunks.push(cur);
+      if (cur.length) otherChunks.push(cur);
 
-      for (const chunk of chunks) {
+      for (const chunk of otherChunks) {
         const joined = chunk.map(c => c.text).join('\n');
-        // 1. Indonesian translation (auto-detects Japanese or English per line)
         try {
           const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q=${encodeURIComponent(joined)}`;
           const res = await fetch(url);
@@ -2298,31 +2352,6 @@
             }
           }
         } catch (_) {}
-
-        // 2. Full Kanji+Kana Romaji for Japanese lines in this chunk
-        const jpItems = chunk.filter(c => c.isJp);
-        if (jpItems.length) {
-          try {
-            const jpJoined = jpItems.map(c => c.text).join('\n');
-            const rUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=en&dt=rm&q=${encodeURIComponent(jpJoined)}`;
-            const rRes = await fetch(rUrl);
-            if (rRes.ok) {
-              const rData = await rRes.json();
-              if (Array.isArray(rData) && Array.isArray(rData[0])) {
-                let fullRomaji = '';
-                rData[0].forEach(seg => {
-                  if (Array.isArray(seg) && typeof seg[3] === 'string') fullRomaji += seg[3];
-                });
-                const romLines = fullRomaji ? fullRomaji.split(/\r?\n/) : [];
-                jpItems.forEach((item, k) => {
-                  if (romLines[k] && romLines[k].trim()) {
-                    results[item.idx].romaji = romLines[k].trim();
-                  }
-                });
-              }
-            }
-          } catch (_) {}
-        }
       }
 
       lyricsTransCache.set(cacheKey, results);
