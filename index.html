@@ -2879,6 +2879,9 @@
         if (typeof positionDeskVideoCard === 'function') positionDeskVideoCard();
         if (typeof syncLyricsHighlight === 'function') syncLyricsHighlight();
         if (typeof syncChordProgress === 'function') syncChordProgress(ytmCurTime, ytmDurTime);
+        if ('mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function' && ytmDurTime > 0) {
+          try { navigator.mediaSession.setPositionState({ duration: ytmDurTime, playbackRate: 1, position: Math.min(ytmCurTime, ytmDurTime) }); } catch (_) {}
+        }
         if (typeof updateDynamicIslandLyric === 'function') updateDynamicIslandLyric(ytmCurTime);
       }, 350);
     }
@@ -2948,6 +2951,8 @@
               } else if (ev.data === 1) {
                 isPlaying = true;
                 updateAudioUI();
+                if (typeof bindMediaSessionHandlers === 'function') bindMediaSessionHandlers();
+                if (typeof updateMediaSession === 'function') updateMediaSession();
               } else if (ev.data === 2) {
                 isPlaying = false;
                 updateAudioUI();
@@ -3214,7 +3219,8 @@
       if (!t) return;
       const meta = (typeof getTrackMeta === 'function') ? getTrackMeta(t) : { cleanTitle: t.title, cleanArtist: 'XinnFN' };
       const portraitEl = document.querySelector('.manga-frame img');
-      const artSrc = portraitEl ? portraitEl.src : '';
+      const thumbUrl = t.thumbnail || (t.videoId ? `https://i.ytimg.com/vi/${t.videoId}/hqdefault.jpg` : '');
+      const artSrc = thumbUrl || (portraitEl ? portraitEl.src : '');
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: meta.cleanTitle || t.title,
@@ -3226,19 +3232,25 @@
       } catch (_) {}
     }
 
-    if ('mediaSession' in navigator) {
+    function bindMediaSessionHandlers() {
+      if (!('mediaSession' in navigator)) return;
       try {
         navigator.mediaSession.setActionHandler('play', () => { if (!isPlaying) playCurrentTrack(); });
         navigator.mediaSession.setActionHandler('pause', () => { if (isPlaying) pauseAllAudio(); });
         navigator.mediaSession.setActionHandler('previoustrack', () => stepTrack(-1));
         navigator.mediaSession.setActionHandler('nexttrack', () => stepTrack(1));
         navigator.mediaSession.setActionHandler('seekto', (details) => {
-          if (playlist[trackIdx]?.type === 'file' && isFinite(details.seekTime)) {
+          if (!isFinite(details.seekTime)) return;
+          if (ytmModeActive) {
+            ytmCurTime = details.seekTime;
+            sendYtmCmd('seekTo', [details.seekTime, true]);
+          } else if (playlist[trackIdx]?.type === 'file') {
             audioEl.currentTime = details.seekTime;
           }
         });
       } catch (_) {}
     }
+    bindMediaSessionHandlers();
 
     audioEl.addEventListener('timeupdate', () => {
       if (playlist[trackIdx].type !== 'file') return;
@@ -5711,7 +5723,11 @@
     };
 
     const CURATED_CHORDS = [
-      { match: /aikotoba/i, base: 'E', seq: ['E', 'A', 'E', 'Amaj7', 'B', 'C#m', 'G#m', 'A', 'B', 'E'] },
+      { match: /merry christmas.*please don/i, base: 'D', seq: ['D', 'F#m', 'Bm', 'D', 'F#m', 'Bm', 'G', 'A', 'D', 'Bm', 'G', 'A'] },
+      { match: /this december/i, base: 'A', seq: ['Bm', 'E', 'A', 'C#m', 'F#m', 'Bm', 'E', 'A', 'Amaj7', 'F#m'] },
+      { match: /december/i, base: 'D', seq: ['D', 'A', 'Bm', 'G', 'D', 'A', 'Bm', 'G'] },
+      { match: /mary on a cross/i, base: 'G#m', seq: ['G#m', 'B', 'F#', 'G#m', 'B', 'F#', 'C#m', 'E', 'G#m', 'E', 'B', 'F#'] },
+      { match: /aikotoba|ai kotoba|愛言葉/i, base: 'E', seq: ['E', 'B', 'C#m', 'G#m', 'A', 'G#m', 'F#m', 'B', 'E', 'B', 'C#m', 'G#m', 'A', 'F#m', 'B'] },
       { match: /birdbrain/i, base: 'C', seq: ['C', 'G', 'Am', 'F', 'C', 'G', 'Am', 'F'] },
       { match: /dear/i, base: 'E', seq: ['E', 'B', 'C#m', 'G#m', 'A', 'E', 'F#m', 'B'] },
       { match: /problems/i, base: 'Em', seq: ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D'] },
