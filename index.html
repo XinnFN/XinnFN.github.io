@@ -689,6 +689,21 @@
         aspect-ratio: auto !important;
       }
     }
+    @media (min-width: 768px) {
+      #ytmMiniCard.desk-video-docked {
+        z-index: 65 !important;
+        max-width: none !important;
+        box-shadow: none !important;
+      }
+      #ytmMiniCard.desk-video-docked #ytmVideoWrap {
+        height: calc(100% - 28px) !important;
+        aspect-ratio: auto !important;
+      }
+      #ytmMiniCard.desk-video-docked #ytmExpandBtn,
+      #ytmMiniCard.desk-video-docked #ytmResizeHandle {
+        display: none !important;
+      }
+    }
     html[data-theme="glass"] #dynamicIsland {
       background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 55%, rgba(255,255,255,0.13) 100%) !important;
       border: 1px solid rgba(255,255,255,0.34) !important;
@@ -1314,6 +1329,10 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 mono text-[10px]">
+              <div id="deskMediaToggle" class="hidden inline-flex items-center p-0.5 rounded-full border hairline text-[10px] mono" style="background-color: var(--surface);">
+                <button id="deskModeSongBtn" type="button" class="px-2.5 py-0.5 rounded-full text-muted hover:text-[#ff4d2e]">SONG</button>
+                <button id="deskModeVideoBtn" type="button" class="px-2.5 py-0.5 rounded-full accent-bg text-white font-medium">VIDEO</button>
+              </div>
               <span id="lyricsSyncBadge" class="px-2 py-0.5 border hairline text-muted">PLAIN</span>
               <button type="button" data-lmode="stacked" class="lmode-btn px-2 py-1 border hairline accent-bg text-white font-medium">ALL</button>
               <button type="button" data-lmode="orig" class="lmode-btn px-2 py-1 border hairline text-muted hover:border-[#ff4d2e]">ORIG</button>
@@ -1321,6 +1340,11 @@
               <button type="button" data-lmode="indo" class="lmode-btn px-2 py-1 border hairline text-muted hover:border-[#ff4d2e]">INDO</button>
               <button id="lyricsRetryBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">RE-FETCH</button>
               <button id="lyricsEditToggleBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">EDIT</button>
+            </div>
+          </div>
+          <div id="deskHeroStage" class="hidden px-5 py-3 border-b hairline shrink-0 bg-black/40">
+            <div id="deskVideoSlot" class="relative w-full max-w-[520px] max-h-[34vh] mx-auto aspect-video bg-black border hairline overflow-hidden">
+              <img id="deskStageCover" src="" alt="" class="w-full h-full object-cover" />
             </div>
           </div>
           <div id="lyricsSearchBar" class="hidden px-5 py-2.5 border-b hairline flex flex-wrap items-center gap-2 mono text-xs shrink-0" style="background-color: var(--surface);">
@@ -2401,6 +2425,13 @@
     const mobTranslateBtn = document.getElementById('mobTranslateBtn');
     let mobViewMode = 'player';
     let mobMediaMode = 'song';
+    const deskMediaToggle = document.getElementById('deskMediaToggle');
+    const deskModeSongBtn = document.getElementById('deskModeSongBtn');
+    const deskModeVideoBtn = document.getElementById('deskModeVideoBtn');
+    const deskHeroStage = document.getElementById('deskHeroStage');
+    const deskVideoSlot = document.getElementById('deskVideoSlot');
+    const deskStageCover = document.getElementById('deskStageCover');
+    let deskMediaMode = 'video';
 
     let lyricsViewMode = 'stacked'; // 'stacked' | 'orig' | 'romaji' | 'indo'
     const musicModal = document.getElementById('musicModal');
@@ -2576,9 +2607,19 @@
     }
     if (ytmHideBtn) {
       ytmHideBtn.addEventListener('click', () => {
+        if (ytmMiniCard && ytmMiniCard.classList.contains('desk-video-docked')) {
+          deskMediaMode = 'song';
+          syncDesktopVideoDock();
+          return;
+        }
+        if (ytmMiniCard && ytmMiniCard.classList.contains('mob-video-docked')) {
+          mobMediaMode = 'song';
+          syncMobileViewMode();
+          return;
+        }
         ytmUserHidden = true;
         if (ytmMiniCard) ytmMiniCard.classList.add('hidden');
-      if (ytmShowPill) ytmShowPill.classList.add('hidden');
+        if (ytmShowPill) ytmShowPill.classList.add('hidden');
         if (ytmShowPill && ytmModeActive) ytmShowPill.classList.remove('hidden');
       });
     }
@@ -2673,6 +2714,7 @@
         if (ytmShowPill) ytmShowPill.classList.add('hidden');
       }
       if (ytmOpenExtLink) ytmOpenExtLink.href = `https://music.youtube.com/watch?v=${encodeURIComponent(t.videoId)}`;
+      if (typeof syncDesktopVideoDock === 'function') syncDesktopVideoDock();
       startYtmTick();
 
       if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
@@ -3720,9 +3762,9 @@
           lyricsTrackThumbEl.classList.remove('hidden');
           lyricsTrackThumbEl.onclick = () => {
             if (t.type === 'ytm') {
+              deskMediaMode = deskMediaMode === 'video' ? 'song' : 'video';
               ytmUserHidden = false;
-              if (ytmShowPill) ytmShowPill.classList.add('hidden');
-              if (ytmMiniCard) ytmMiniCard.classList.remove('hidden');
+              syncDesktopVideoDock();
             }
           };
         } else {
@@ -4478,6 +4520,80 @@
 
     window.addEventListener('resize', syncMobileViewMode);
 
+    function positionDeskVideoCard() {
+      if (!ytmMiniCard || !deskVideoSlot || !ytmMiniCard.classList.contains('desk-video-docked')) return;
+      const r = deskVideoSlot.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        ytmMiniCard.style.top = r.top + 'px';
+        ytmMiniCard.style.left = r.left + 'px';
+        ytmMiniCard.style.bottom = 'auto';
+        ytmMiniCard.style.width = r.width + 'px';
+        ytmMiniCard.style.height = r.height + 'px';
+      }
+    }
+
+    function undockDeskVideoCard() {
+      if (!ytmMiniCard || !ytmMiniCard.classList.contains('desk-video-docked')) return;
+      ytmMiniCard.classList.remove('desk-video-docked');
+      ytmMiniCard.style.top = '';
+      ytmMiniCard.style.left = '';
+      ytmMiniCard.style.bottom = '';
+      ytmMiniCard.style.height = '';
+      let savedW = 260;
+      try { savedW = Number(localStorage.getItem('xinnfn_ytm_width')) || 260; } catch (_) {}
+      ytmMiniCard.style.width = savedW + 'px';
+    }
+
+    function syncDesktopVideoDock() {
+      if (typeof ytmMiniCard === 'undefined' || typeof ytmModeActive === 'undefined' || !musicModal) return;
+      if (window.innerWidth < 768) {
+        undockDeskVideoCard();
+        if (deskHeroStage) deskHeroStage.classList.add('hidden');
+        return;
+      }
+      const modalOpen = !musicModal.classList.contains('hidden');
+      const curTrack = playlist[trackIdx] || playlist[0];
+      const isYtm = Boolean(curTrack && curTrack.type === 'ytm' && ytmModeActive);
+      if (deskMediaToggle) deskMediaToggle.classList.toggle('hidden', !isYtm);
+      if (deskModeSongBtn && deskModeVideoBtn) {
+        const vidOn = deskMediaMode === 'video';
+        deskModeVideoBtn.className = vidOn ? 'px-2.5 py-0.5 rounded-full accent-bg text-white font-medium' : 'px-2.5 py-0.5 rounded-full text-muted hover:text-[#ff4d2e]';
+        deskModeSongBtn.className = !vidOn ? 'px-2.5 py-0.5 rounded-full accent-bg text-white font-medium' : 'px-2.5 py-0.5 rounded-full text-muted hover:text-[#ff4d2e]';
+      }
+      const showStage = modalOpen && isYtm && deskMediaMode === 'video';
+      if (deskHeroStage) deskHeroStage.classList.toggle('hidden', !showStage);
+      if (deskStageCover && curTrack) {
+        const thumb = curTrack.thumbnail || (curTrack.videoId ? `https://i.ytimg.com/vi/${curTrack.videoId}/hqdefault.jpg` : '');
+        if (thumb) deskStageCover.src = thumb;
+      }
+      if (showStage) {
+        ytmUserHidden = false;
+        if (typeof ytmShowPill !== 'undefined' && ytmShowPill) ytmShowPill.classList.add('hidden');
+        ytmMiniCard.classList.remove('hidden');
+        ytmMiniCard.classList.add('desk-video-docked');
+        requestAnimationFrame(positionDeskVideoCard);
+      } else {
+        undockDeskVideoCard();
+        if (ytmModeActive && !ytmUserHidden) ytmMiniCard.classList.remove('hidden');
+      }
+    }
+
+    if (deskModeSongBtn && deskModeVideoBtn) {
+      deskModeSongBtn.addEventListener('click', () => {
+        deskMediaMode = 'song';
+        syncDesktopVideoDock();
+      });
+      deskModeVideoBtn.addEventListener('click', () => {
+        deskMediaMode = 'video';
+        ytmUserHidden = false;
+        syncDesktopVideoDock();
+      });
+    }
+    if (deskVideoSlot && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => positionDeskVideoCard()).observe(deskVideoSlot);
+    }
+    window.addEventListener('resize', syncDesktopVideoDock);
+
     function openMusicModal() {
       musicModal.classList.remove('hidden');
       mobViewMode = 'player';
@@ -4485,12 +4601,14 @@
       loadLyricsForCurrentTrack();
       syncPublicPlaylistsFromWorker();
       syncMobilePlayerMeta();
+      syncDesktopVideoDock();
     }
     syncPublicPlaylistsFromWorker();
 
     function closeMusicModal() {
       musicModal.classList.add('hidden');
       if (ytmMiniCard) ytmMiniCard.classList.remove('mob-video-docked');
+      syncDesktopVideoDock();
     }
 
     openLyricsBtn.addEventListener('click', openMusicModal);
