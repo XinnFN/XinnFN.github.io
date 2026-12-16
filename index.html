@@ -684,8 +684,8 @@
         z-index: 65 !important;
       }
       #ytmMiniCard.mob-video-docked #ytmVideoWrap {
-        height: 30dvh !important;
-        min-height: 180px !important;
+        height: calc(28dvh - 28px) !important;
+        min-height: 142px !important;
         aspect-ratio: auto !important;
       }
     }
@@ -1156,25 +1156,26 @@
             <button id="mobModeVideoBtn" type="button" class="px-3 py-1 rounded-full text-white/65">Video</button>
           </div>
           <div class="flex items-center gap-1.5 mono text-[10px]">
-            <button id="mobRefetchBtn" type="button" class="px-2 py-1 rounded-full bg-white/10 text-white/80">LIRIK</button>
+            <button id="mobRefetchBtn" type="button" class="px-2.5 py-1 rounded-full bg-white/10 text-white/85">RE-FETCH</button>
             <button id="mobOpenListBtn" type="button" class="px-2.5 py-1 rounded-full bg-white/15 text-white font-medium">LIST</button>
           </div>
         </div>
 
-        <div id="mobHeroWrap" class="relative w-full h-[32dvh] min-h-[190px] shrink-0 overflow-hidden bg-zinc-950">
+        <div id="mobHeroWrap" class="relative w-full h-[28dvh] min-h-[170px] shrink-0 overflow-hidden bg-zinc-950">
           <img id="mobHeroImg" src="" alt="" class="hidden w-full h-full object-cover" />
           <div id="mobHeroFallback" class="w-full h-full flex items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
             <div class="w-20 h-20 rounded-full border border-white/15 flex items-center justify-center mono text-xs text-white/40">AUDIO</div>
           </div>
-          <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/35 to-transparent pointer-events-none"></div>
-          <button id="mobTitleRowBtn" type="button" class="absolute bottom-2 left-4 right-4 text-left flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div id="mobTitle" class="text-base font-bold truncate leading-tight">Midnight Loop (Synth)</div>
-              <div id="mobArtist" class="text-xs text-white/70 truncate mt-0.5">XinnFN</div>
-            </div>
-            <span class="text-white/75 text-base shrink-0">&gt;</span>
-          </button>
+          <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-transparent to-transparent pointer-events-none"></div>
         </div>
+
+        <button id="mobTitleRowBtn" type="button" class="px-5 pt-2 pb-0.5 text-left flex items-center justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <div id="mobTitle" class="text-sm font-bold truncate leading-tight">Midnight Loop (Synth)</div>
+            <div id="mobArtist" class="text-[11px] text-white/65 truncate mt-0.5">XinnFN</div>
+          </div>
+          <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/75 shrink-0">VIDEO</span>
+        </button>
 
         <div class="px-5 pt-2 pb-2 shrink-0 space-y-2">
           <div id="mobSeekWrap" class="py-1.5 -my-1.5 cursor-pointer touch-none">
@@ -1199,9 +1200,15 @@
 
         <div class="relative flex-1 min-h-0 flex flex-col border-t border-white/10">
           <div class="w-8 h-1 rounded-full bg-white/25 mx-auto mt-2 mb-1 shrink-0"></div>
+          <div id="mobLyricsSearchBar" class="hidden px-4 py-2 border-b border-white/10 flex items-center gap-2 bg-zinc-900/90 shrink-0">
+            <input id="mobLyricsCustomQuery" type="text" placeholder="cari lirik (judul / artis)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:border-[#ff4d2e]" />
+            <button id="mobLyricsSearchBtn" type="button" class="px-3 py-1.5 rounded-lg accent-bg text-white text-[11px] font-medium shrink-0">CARI</button>
+            <button id="mobLyricsCloseSearchBtn" type="button" aria-label="Close lyrics search" class="px-2 py-1.5 rounded-lg bg-white/10 text-white/75 text-[11px] shrink-0">✕</button>
+          </div>
           <div id="mobLyricsBody" class="flex-1 overflow-y-auto px-5 pb-14 pt-2 space-y-3 text-base leading-snug"></div>
-          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">
+          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10 whitespace-nowrap">
             <button id="mobTranslateBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-zinc-800/90 border border-white/15 backdrop-blur-md text-[11px] font-medium text-white shadow-lg">Terjemahkan: ALL</button>
+            <button id="mobBottomRefetchBtn" type="button" class="px-3 py-1.5 rounded-full bg-zinc-800/90 border border-white/15 backdrop-blur-md text-[11px] font-medium text-white/90 shadow-lg">RE-FETCH</button>
           </div>
         </div>
       </div>
@@ -1320,11 +1327,11 @@
         </div>
         <!-- Right: Lyrics -->
         <div class="hidden md:flex md:col-span-7 flex-col min-h-0 overflow-hidden">
-          <div class="px-5 py-3.5 border-b hairline flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="px-5 py-3 border-b hairline flex flex-col gap-2 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
-              <img id="lyricsTrackThumb" src="" alt="" class="hidden w-10 h-10 object-cover border hairline shrink-0 cursor-pointer hover:opacity-85" title="Klik untuk lihat/perbesar video" />
-              <div class="min-w-0">
-                <div id="lyricsTrackTitle" class="font-display text-lg font-bold truncate">Midnight Loop (Synth)</div>
+              <img id="lyricsTrackThumb" src="" alt="" class="hidden w-10 h-10 object-cover border hairline shrink-0 cursor-pointer hover:opacity-85" title="Klik untuk buka/tutup video" />
+              <div class="min-w-0 flex-1">
+                <div id="lyricsTrackTitle" class="font-display text-base font-bold truncate cursor-pointer hover:text-[#ff4d2e] transition-colors" title="Klik untuk buka/tutup video">Midnight Loop (Synth)</div>
                 <div id="lyricsTrackArtist" class="mono text-[11px] text-muted truncate">XinnFN · Built-in Synth</div>
               </div>
             </div>
@@ -2423,6 +2430,11 @@
     const mobLoopBtn = document.getElementById('mobLoopBtn');
     const mobLyricsBody = document.getElementById('mobLyricsBody');
     const mobTranslateBtn = document.getElementById('mobTranslateBtn');
+    const mobBottomRefetchBtn = document.getElementById('mobBottomRefetchBtn');
+    const mobLyricsSearchBar = document.getElementById('mobLyricsSearchBar');
+    const mobLyricsCustomQuery = document.getElementById('mobLyricsCustomQuery');
+    const mobLyricsSearchBtn = document.getElementById('mobLyricsSearchBtn');
+    const mobLyricsCloseSearchBtn = document.getElementById('mobLyricsCloseSearchBtn');
     let mobViewMode = 'player';
     let mobMediaMode = 'song';
     const deskMediaToggle = document.getElementById('deskMediaToggle');
@@ -3760,13 +3772,15 @@
         if (thumbUrl) {
           lyricsTrackThumbEl.src = thumbUrl;
           lyricsTrackThumbEl.classList.remove('hidden');
-          lyricsTrackThumbEl.onclick = () => {
+          const toggleDeskVidFromHeader = () => {
             if (t.type === 'ytm') {
               deskMediaMode = deskMediaMode === 'video' ? 'song' : 'video';
               ytmUserHidden = false;
               syncDesktopVideoDock();
             }
           };
+          lyricsTrackTitle.onclick = toggleDeskVidFromHeader;
+          lyricsTrackThumbEl.onclick = toggleDeskVidFromHeader;
         } else {
           lyricsTrackThumbEl.classList.add('hidden');
         }
@@ -4440,9 +4454,51 @@
     if (mobCloseBtn) mobCloseBtn.addEventListener('click', closeMusicModal);
     if (mobListCloseBtn) mobListCloseBtn.addEventListener('click', closeMusicModal);
     if (mobOpenListBtn) mobOpenListBtn.addEventListener('click', () => { mobViewMode = 'list'; syncMobileViewMode(); });
-    if (mobTitleRowBtn) mobTitleRowBtn.addEventListener('click', () => { mobViewMode = 'list'; syncMobileViewMode(); });
+    if (mobTitleRowBtn) {
+      mobTitleRowBtn.addEventListener('click', () => {
+        if (playlist[trackIdx]?.type === 'ytm') {
+          mobMediaMode = mobMediaMode === 'video' ? 'song' : 'video';
+          if (mobModeSongBtn && mobModeVideoBtn) {
+            const vidOn = mobMediaMode === 'video';
+            mobModeVideoBtn.className = vidOn ? 'px-3 py-1 rounded-full bg-white/20 text-white font-medium' : 'px-3 py-1 rounded-full text-white/65';
+            mobModeSongBtn.className = !vidOn ? 'px-3 py-1 rounded-full bg-white/20 text-white font-medium' : 'px-3 py-1 rounded-full text-white/65';
+          }
+          ytmUserHidden = false;
+          syncMobileViewMode();
+        } else {
+          mobViewMode = 'list';
+          syncMobileViewMode();
+        }
+      });
+    }
     if (mobBackToPlayerBtn) mobBackToPlayerBtn.addEventListener('click', () => { mobViewMode = 'player'; syncMobileViewMode(); });
-    if (mobRefetchBtn) mobRefetchBtn.addEventListener('click', () => { mobViewMode = 'list'; syncMobileViewMode(); if (lyricsRetryBtn) lyricsRetryBtn.click(); });
+    function openMobileLyricsRefetch() {
+      if (!mobLyricsSearchBar || !mobLyricsCustomQuery) return;
+      const t = playlist[trackIdx];
+      const { cleanTitle, cleanArtist } = getTrackMeta(t);
+      mobLyricsSearchBar.classList.remove('hidden');
+      mobLyricsCustomQuery.value = `${cleanSearchTitle(cleanTitle)} ${cleanArtist}`.trim();
+      mobLyricsCustomQuery.focus();
+      mobLyricsCustomQuery.select();
+    }
+    if (mobRefetchBtn) mobRefetchBtn.addEventListener('click', openMobileLyricsRefetch);
+    if (mobBottomRefetchBtn) mobBottomRefetchBtn.addEventListener('click', openMobileLyricsRefetch);
+    if (mobLyricsCloseSearchBtn && mobLyricsSearchBar) {
+      mobLyricsCloseSearchBtn.addEventListener('click', () => mobLyricsSearchBar.classList.add('hidden'));
+    }
+    if (mobLyricsSearchBtn && mobLyricsCustomQuery) {
+      const runMobLyricsSearch = () => {
+        const q = mobLyricsCustomQuery.value.trim();
+        if (!q) return;
+        if (lyricsCustomQuery) lyricsCustomQuery.value = q;
+        loadLyricsForCurrentTrack(q);
+        if (mobLyricsSearchBar) mobLyricsSearchBar.classList.add('hidden');
+      };
+      mobLyricsSearchBtn.addEventListener('click', runMobLyricsSearch);
+      mobLyricsCustomQuery.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); runMobLyricsSearch(); }
+      });
+    }
     if (mobPlayBtn) mobPlayBtn.addEventListener('click', () => { togglePlay(); syncMobilePlayerMeta(); });
     if (mobPrevBtn) mobPrevBtn.addEventListener('click', () => { stepTrack(-1); syncMobilePlayerMeta(); });
     if (mobNextBtn) mobNextBtn.addEventListener('click', () => { stepTrack(1); syncMobilePlayerMeta(); });
@@ -5153,84 +5209,4 @@
 
     try {
       const savedLang = localStorage.getItem('xinnfn_lang');
-      if (savedLang === 'id' || savedLang === 'en') lang = savedLang;
-    } catch (_) {}
-    applyLang();
-
-    // --- Subtle Scroll Parallax on Portrait ---
-    window.addEventListener('scroll', () => {
-      if (!mangaFrameEl || window.innerWidth < 768) return;
-      const offset = Math.min(24, window.scrollY * 0.08);
-      mangaFrameEl.style.marginTop = `${offset}px`;
-    }, { passive: true });
-
-
-    // --- Dynamic Theme Favicon ---
-    const faviconEl = document.getElementById('dynamicFavicon');
-    function updateFavicon() {
-      const PALETTES = {
-        obsidian:   { bg: '#080808', accent: '#ff4d2e', text: '#f4f1ea' },
-        paper:      { bg: '#f4f1ea', accent: '#e03e20', text: '#111111' },
-        glass:      { bg: '#070b14', accent: '#60a5fa', text: '#ffffff' },
-        chrome:     { bg: '#0a0b0e', accent: '#e2e8f0', text: '#090b0e' },
-        maximalism: { bg: '#13072e', accent: '#ffe600', text: '#13072e' },
-        cybercore:  { bg: '#030806', accent: '#00ff9d', text: '#030806' },
-        persona3:   { bg: '#040d21', accent: '#00d4ff', text: '#040d21' },
-        minecraft:  { bg: '#18181b', accent: '#4ade80', text: '#052e16' },
-        cybersigilism: { bg: '#040406', accent: '#c9ced8', text: '#ececf0' }
-      };
-      const p = PALETTES[currentTheme] || PALETTES.obsidian;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="${p.bg}"/><rect x="4" y="4" width="56" height="6" fill="${p.accent}"/><text x="32" y="45" text-anchor="middle" font-family="monospace" font-weight="700" font-size="34" fill="${p.accent}">X</text></svg>`;
-      if (faviconEl) faviconEl.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
-    }
-
-    // --- Smooth Scroll Reveal ---
-    const revealEls = document.querySelectorAll('.reveal-section');
-    function revealVisibleSections() {
-      revealEls.forEach(el => {
-        if (el.classList.contains('is-visible')) return;
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.96) {
-          el.classList.add('is-visible');
-        }
-      });
-    }
-    if ('IntersectionObserver' in window) {
-      const obs = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            obs.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.05 });
-      revealEls.forEach(el => obs.observe(el));
-    } else {
-      revealEls.forEach(el => el.classList.add('is-visible'));
-    }
-    window.addEventListener('scroll', revealVisibleSections, { passive: true });
-    revealVisibleSections();
-
-    // --- Back to Top Button ---
-    const backToTopBtn = document.getElementById('backToTopBtn');
-    window.addEventListener('scroll', () => {
-      if (window.scrollY > 280) backToTopBtn.classList.remove('hidden');
-      else backToTopBtn.classList.add('hidden');
-    }, { passive: true });
-    backToTopBtn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-
-    updateAudioUI();
-
-    try {
-      const savedTheme = localStorage.getItem('xinnfn_theme');
-      if (THEMES.includes(savedTheme)) currentTheme = savedTheme;
-      else if (savedTheme === 'light') currentTheme = 'paper';
-    } catch (_) {}
-    applyTheme();
-  </script>
-  <div id="cursorDot" class="hidden" aria-hidden="true"></div>
-  <div id="cursorRing" class="hidden" aria-hidden="true"></div>
-</body>
-</html>
+      if (savedLang === 'id' 
