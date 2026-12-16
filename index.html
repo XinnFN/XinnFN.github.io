@@ -3468,4 +3468,63 @@
         glass:      { bg: '#070b14', accent: '#60a5fa', text: '#ffffff' },
         chrome:     { bg: '#0a0b0e', accent: '#e2e8f0', text: '#090b0e' },
         maximalism: { bg: '#13072e', accent: '#ffe600', text: '#13072e' },
-        cybercore:  { bg: '#030806', accent: '#00ff9d', text: '#03
+        cybercore:  { bg: '#030806', accent: '#00ff9d', text: '#030806' },
+        persona3:   { bg: '#040d21', accent: '#00d4ff', text: '#040d21' },
+        minecraft:  { bg: '#18181b', accent: '#4ade80', text: '#052e16' },
+        cybersigilism: { bg: '#040406', accent: '#c9ced8', text: '#ececf0' }
+      };
+      const p = PALETTES[currentTheme] || PALETTES.obsidian;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="${p.bg}"/><rect x="4" y="4" width="56" height="6" fill="${p.accent}"/><text x="32" y="45" text-anchor="middle" font-family="monospace" font-weight="700" font-size="34" fill="${p.accent}">X</text></svg>`;
+      if (faviconEl) faviconEl.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+    }
+
+    // --- Smooth Scroll Reveal ---
+    const revealEls = document.querySelectorAll('.reveal-section');
+    function revealVisibleSections() {
+      revealEls.forEach(el => {
+        if (el.classList.contains('is-visible')) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.96) {
+          el.classList.add('is-visible');
+        }
+      });
+    }
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.05 });
+      revealEls.forEach(el => obs.observe(el));
+    } else {
+      revealEls.forEach(el => el.classList.add('is-visible'));
+    }
+    window.addEventListener('scroll', revealVisibleSections, { passive: true });
+    revealVisibleSections();
+
+    // --- Back to Top Button ---
+    const backToTopBtn = document.getElementById('backToTopBtn');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 280) backToTopBtn.classList.remove('hidden');
+      else backToTopBtn.classList.add('hidden');
+    }, { passive: true });
+    backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    updateAudioUI();
+
+    try {
+      const savedTheme = localStorage.getItem('xinnfn_theme');
+      if (THEMES.includes(savedTheme)) currentTheme = savedTheme;
+      else if (savedTheme === 'light') currentTheme = 'paper';
+    } catch (_) {}
+    applyTheme();
+  </script>
+  <div id="cursorDot" class="hidden" aria-hidden="true"></div>
+  <div id="cursorRing" class="hidden" aria-hidden="true"></div>
+</body>
+</html>
