@@ -1125,7 +1125,39 @@
           </div>
 
           <!-- Playlist Panel -->
-          <div id="modalPlaylistPanel" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div id="modalPlaylistPanel" class="relative flex-1 flex flex-col min-h-0 overflow-hidden">
+            <!-- Playlist Selector & Public/Private Controls -->
+            <div class="px-3 py-2 border-b hairline space-y-1.5 shrink-0" style="background-color: var(--surface);">
+              <div class="flex items-center gap-1.5 mono text-[10px]">
+                <select id="plViewSelect" aria-label="Pilih playlist" class="flex-1 min-w-0 px-2 py-1 border hairline bg-transparent focus:outline-none focus:border-[#ff4d2e]" style="background-color: var(--bg); color: var(--text);">
+                  <option value="xinnfn_public">XinnFN Playlist [PUBLIC · LOCKED]</option>
+                </select>
+                <button id="plNewBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e] shrink-0">+ NEW</button>
+              </div>
+              <div id="plActionBar" class="flex items-center justify-between gap-2 mono text-[10px]">
+                <span id="plStatusBadge" class="text-muted truncate">PUBLIC · XINNFN ONLY</span>
+                <div id="plCustomActions" class="hidden flex items-center gap-1 shrink-0">
+                  <button id="plVisBtn" type="button" class="px-2 py-0.5 border hairline hover:border-[#ff4d2e]">PRIVATE</button>
+                  <button id="plShareBtn" type="button" class="px-2 py-0.5 border hairline hover:border-[#ff4d2e]">SHARE</button>
+                  <button id="plDelBtn" type="button" class="px-2 py-0.5 border hairline text-muted hover:border-[#ff4d2e]">DEL</button>
+                </div>
+              </div>
+              <!-- Inline New Playlist Form -->
+              <div id="plCreateBar" class="hidden pt-1.5 border-t hairline space-y-1.5">
+                <input id="plCreateName" type="text" maxlength="40" placeholder="nama playlist baru..." class="w-full px-2.5 py-1 border hairline bg-transparent mono text-[11px] focus:outline-none focus:border-[#ff4d2e]" />
+                <div class="flex items-center justify-between gap-1.5 mono text-[10px]">
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-pl-vis="private" class="pl-new-vis-btn px-2 py-0.5 border hairline accent-bg text-white font-medium">PRIVATE</button>
+                    <button type="button" data-pl-vis="public" class="pl-new-vis-btn px-2 py-0.5 border hairline text-muted hover:border-[#ff4d2e]">PUBLIC</button>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button id="plCreateCancelBtn" type="button" class="px-2 py-0.5 border hairline text-muted">BATAL</button>
+                    <button id="plCreateSaveBtn" type="button" class="px-2.5 py-0.5 accent-bg text-white font-medium">BUAT</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="p-3 border-b hairline space-y-2 shrink-0">
               <input id="modalPlaylistSearch" type="text" placeholder="cari judul atau artis..." class="w-full px-3 py-1.5 border hairline bg-transparent mono text-xs focus:outline-none focus:border-[#ff4d2e]" />
               <div class="flex flex-wrap items-center gap-1.5 mono text-[10px]">
@@ -1137,6 +1169,27 @@
               </div>
             </div>
             <div id="modalPlaylistItems" class="flex-1 overflow-y-auto divide-y hairline"></div>
+
+            <!-- Add-to-Playlist Picker Overlay -->
+            <div id="plPickerOverlay" class="hidden absolute inset-0 z-20 flex flex-col p-3 space-y-2.5 overflow-y-auto" style="background-color: var(--bg);">
+              <div class="flex items-center justify-between gap-2 border-b hairline pb-2 mono text-[10px]">
+                <span class="uppercase tracking-wider accent-text truncate">TAMBAH KE PLAYLIST</span>
+                <button id="plPickerCloseBtn" type="button" class="px-2 py-0.5 border hairline text-muted hover:border-[#ff4d2e]">TUTUP</button>
+              </div>
+              <div id="plPickerTrackLabel" class="mono text-xs truncate text-muted"></div>
+              <div id="plPickerList" class="divide-y hairline border hairline max-h-40 overflow-y-auto"></div>
+              <div class="pt-2 border-t hairline space-y-1.5">
+                <div class="mono text-[10px] text-muted">Atau buat playlist baru langsung:</div>
+                <input id="plPickerNewName" type="text" maxlength="40" placeholder="nama playlist baru..." class="w-full px-2.5 py-1.5 border hairline bg-transparent mono text-xs focus:outline-none focus:border-[#ff4d2e]" />
+                <div class="flex items-center justify-between gap-2 mono text-[10px]">
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-pick-vis="private" class="pl-pick-vis-btn px-2 py-1 border hairline accent-bg text-white font-medium">PRIVATE</button>
+                    <button type="button" data-pick-vis="public" class="pl-pick-vis-btn px-2 py-1 border hairline text-muted hover:border-[#ff4d2e]">PUBLIC</button>
+                  </div>
+                  <button id="plPickerCreateBtn" type="button" class="px-3 py-1 accent-bg text-white font-medium">BUAT &amp; ADD</button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- YT Music Search Panel (Metrolist Base) -->
@@ -2138,6 +2191,9 @@
     const playlist = [
       { title: '01 · Midnight Loop (Synth)', type: 'synth', url: null }
     ];
+    let xinnfnMasterTracks = [
+      { title: '01 · Midnight Loop (Synth)', type: 'synth', url: null }
+    ];
     let trackIdx = 0;
     let isPlaying = false;
     let isMuted = false;
@@ -2610,9 +2666,10 @@
           return { title: `${num} · ${display}`, rawTitle: baseTitle, artist, lyrics: customLyrics, type: 'file', url };
         }).filter(Boolean);
         if (!parsed.length) return;
-        const synthTrack = playlist[0];
+        const synthTrack = xinnfnMasterTracks[0] || playlist[0];
+        xinnfnMasterTracks = [...parsed, synthTrack];
         playlist.length = 0;
-        playlist.push(...parsed, synthTrack);
+        playlist.push(...xinnfnMasterTracks);
         trackIdx = 0;
         updateAudioUI();
         if (!isPlaying) attemptAutoStart();
@@ -3475,32 +3532,370 @@
       renderLyricsContent(found);
     }
 
+    // --- Custom User Playlists (Private / Public Shareable) + XinnFN Public Locked ---
+    const plViewSelect = document.getElementById('plViewSelect');
+    const plNewBtn = document.getElementById('plNewBtn');
+    const plStatusBadge = document.getElementById('plStatusBadge');
+    const plCustomActions = document.getElementById('plCustomActions');
+    const plVisBtn = document.getElementById('plVisBtn');
+    const plShareBtn = document.getElementById('plShareBtn');
+    const plDelBtn = document.getElementById('plDelBtn');
+    const plCreateBar = document.getElementById('plCreateBar');
+    const plCreateName = document.getElementById('plCreateName');
+    const plCreateCancelBtn = document.getElementById('plCreateCancelBtn');
+    const plCreateSaveBtn = document.getElementById('plCreateSaveBtn');
+    const plPickerOverlay = document.getElementById('plPickerOverlay');
+    const plPickerCloseBtn = document.getElementById('plPickerCloseBtn');
+    const plPickerTrackLabel = document.getElementById('plPickerTrackLabel');
+    const plPickerList = document.getElementById('plPickerList');
+    const plPickerNewName = document.getElementById('plPickerNewName');
+    const plPickerCreateBtn = document.getElementById('plPickerCreateBtn');
+
+    let userPlaylists = [];
+    let viewPlaylistId = 'xinnfn_public';
+    let playingPlaylistId = 'xinnfn_public';
+    let newPlVisibility = 'private';
+    let pickerPlVisibility = 'private';
+    let pendingAddTrack = null;
+
+    function loadUserPlaylists() {
+      try {
+        const raw = localStorage.getItem('xinnfn_user_playlists_v1');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) userPlaylists = parsed;
+      } catch (_) {
+        userPlaylists = [];
+      }
+    }
+
+    function saveUserPlaylists() {
+      try {
+        localStorage.setItem('xinnfn_user_playlists_v1', JSON.stringify(userPlaylists));
+      } catch (_) {}
+    }
+
+    function encodeSharePayload(pl) {
+      const compact = {
+        n: pl.name,
+        t: (pl.tracks || []).map((x) => ({
+          ti: x.rawTitle || x.title,
+          a: x.artist || '',
+          tp: x.type || 'file',
+          u: x.url || '',
+          v: x.videoId || '',
+          d: x.durationSec || 0,
+          th: x.thumbnail || ''
+        }))
+      };
+      const json = JSON.stringify(compact);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeSharePayload(str) {
+      const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const json = new TextDecoder().decode(bytes);
+      const data = JSON.parse(json);
+      if (!data || !Array.isArray(data.t)) return null;
+      return {
+        id: 'shared_' + Date.now(),
+        name: String(data.n || 'Shared Playlist').slice(0, 40),
+        visibility: 'public',
+        shared: true,
+        tracks: data.t.map((x, idx) => ({
+          title: `${String(idx + 1).padStart(2, '0')} · ${x.a ? x.a + ' — ' : ''}${x.ti}`,
+          rawTitle: x.ti,
+          artist: x.a || '',
+          type: x.tp || 'file',
+          url: x.u || (x.v ? `ytm:${x.v}` : ''),
+          videoId: x.v || '',
+          durationSec: Number(x.d || 0),
+          thumbnail: x.th || ''
+        }))
+      };
+    }
+
+    loadUserPlaylists();
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const plParam = sp.get('pl');
+      if (plParam) {
+        const imported = decodeSharePayload(plParam);
+        if (imported && imported.tracks.length) {
+          const existing = userPlaylists.find((p) => p.shared && p.name === imported.name);
+          if (existing) {
+            existing.tracks = imported.tracks;
+            viewPlaylistId = existing.id;
+          } else {
+            userPlaylists.unshift(imported);
+            viewPlaylistId = imported.id;
+          }
+          saveUserPlaylists();
+        }
+      }
+    } catch (_) {}
+
+    function getViewedPlaylistObj() {
+      if (viewPlaylistId === 'xinnfn_public') {
+        return { id: 'xinnfn_public', name: 'XinnFN Playlist', visibility: 'public', locked: true, tracks: xinnfnMasterTracks };
+      }
+      return userPlaylists.find((p) => p.id === viewPlaylistId) || { id: 'xinnfn_public', name: 'XinnFN Playlist', visibility: 'public', locked: true, tracks: xinnfnMasterTracks };
+    }
+
+    function syncPlaylistSelectorUI() {
+      if (!plViewSelect) return;
+      const opts = [
+        `<option value="xinnfn_public">XinnFN Playlist [PUBLIC · LOCKED]</option>`,
+        ...userPlaylists.map((p) => {
+          const tag = p.shared ? 'SHARED' : (p.visibility === 'public' ? 'PUBLIC' : 'PRIVATE');
+          return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} [${tag}] (${(p.tracks || []).length})</option>`;
+        })
+      ];
+      plViewSelect.innerHTML = opts.join('');
+      if (viewPlaylistId !== 'xinnfn_public' && !userPlaylists.some((p) => p.id === viewPlaylistId)) {
+        viewPlaylistId = 'xinnfn_public';
+      }
+      plViewSelect.value = viewPlaylistId;
+
+      const cur = getViewedPlaylistObj();
+      if (cur.locked) {
+        plStatusBadge.textContent = 'PUBLIC · XINNFN ONLY (READ-ONLY)';
+        plCustomActions.classList.add('hidden');
+      } else {
+        plStatusBadge.textContent = cur.shared ? 'SHARED PLAYLIST (PUBLIC)' : (cur.visibility === 'public' ? 'PUBLIC · SHAREABLE LINK' : 'PRIVATE · HANYA DI BROWSER INI');
+        plCustomActions.classList.remove('hidden');
+        if (plVisBtn) {
+          plVisBtn.textContent = cur.visibility === 'public' ? 'PUBLIC' : 'PRIVATE';
+          plVisBtn.classList.toggle('hidden', !!cur.shared);
+        }
+      }
+    }
+
+    function createCustomPlaylist(name, visibility) {
+      const clean = String(name || '').trim().slice(0, 40);
+      if (!clean) return null;
+      const pl = {
+        id: 'pl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: clean,
+        visibility: visibility === 'public' ? 'public' : 'private',
+        shared: false,
+        tracks: []
+      };
+      userPlaylists.push(pl);
+      saveUserPlaylists();
+      viewPlaylistId = pl.id;
+      syncPlaylistSelectorUI();
+      return pl;
+    }
+
+    function addTrackToCustomPlaylist(plId, track) {
+      const pl = userPlaylists.find((p) => p.id === plId);
+      if (!pl || !track) return false;
+      const key = track.videoId ? `ytm:${track.videoId}` : (track.url || track.title);
+      const exists = (pl.tracks || []).some((x) => (x.videoId ? `ytm:${x.videoId}` : (x.url || x.title)) === key);
+      if (exists) {
+        showToast(`SUDAH ADA DI "${pl.name.toUpperCase()}"`);
+        return true;
+      }
+      const num = String((pl.tracks || []).length + 1).padStart(2, '0');
+      const rawT = track.rawTitle || String(track.title || '').replace(/^\d+\s*·\s*/, '');
+      const display = track.artist ? `${track.artist} — ${rawT}` : rawT;
+      pl.tracks.push({
+        title: `${num} · ${display}`,
+        rawTitle: rawT,
+        artist: track.artist || '',
+        type: track.type || 'file',
+        url: track.url || '',
+        videoId: track.videoId || '',
+        durationSec: track.durationSec || 0,
+        thumbnail: track.thumbnail || ''
+      });
+      saveUserPlaylists();
+      syncPlaylistSelectorUI();
+      if (viewPlaylistId === pl.id) renderMusicModal();
+      showToast(`MASUK KE "${pl.name.toUpperCase()}"`);
+      return true;
+    }
+
+    function openAddToPlaylistPicker(track) {
+      pendingAddTrack = track;
+      if (!plPickerOverlay) return;
+      switchMusicLeftTab('playlist');
+      plPickerTrackLabel.textContent = track.artist ? `${track.artist} — ${track.rawTitle || track.title}` : (track.rawTitle || track.title);
+      const editable = userPlaylists.filter((p) => !p.shared);
+      if (!editable.length) {
+        plPickerList.innerHTML = `<div class="p-3 mono text-[11px] text-muted">Belum ada playlist pribadi. Buat baru di bawah.</div>`;
+      } else {
+        plPickerList.innerHTML = editable.map((p) => `
+          <button type="button" data-pick-pl="${escapeHtml(p.id)}" class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-white/5 mono text-xs">
+            <span class="truncate">${escapeHtml(p.name)}</span>
+            <span class="text-[10px] text-muted shrink-0">${p.visibility.toUpperCase()} · ${(p.tracks || []).length}</span>
+          </button>
+        `).join('');
+      }
+      plPickerOverlay.classList.remove('hidden');
+      if (plPickerNewName) plPickerNewName.value = '';
+    }
+
+    function closeAddToPlaylistPicker() {
+      if (plPickerOverlay) plPickerOverlay.classList.add('hidden');
+      pendingAddTrack = null;
+    }
+
+    if (plViewSelect) {
+      plViewSelect.addEventListener('change', () => {
+        viewPlaylistId = plViewSelect.value;
+        syncPlaylistSelectorUI();
+        renderMusicModal();
+      });
+    }
+    if (plNewBtn) {
+      plNewBtn.addEventListener('click', () => {
+        plCreateBar.classList.toggle('hidden');
+        if (!plCreateBar.classList.contains('hidden') && plCreateName) plCreateName.focus();
+      });
+    }
+    if (plCreateCancelBtn) {
+      plCreateCancelBtn.addEventListener('click', () => plCreateBar.classList.add('hidden'));
+    }
+    document.querySelectorAll('.pl-new-vis-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        newPlVisibility = btn.dataset.plVis || 'private';
+        document.querySelectorAll('.pl-new-vis-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'pl-new-vis-btn px-2 py-0.5 border hairline accent-bg text-white font-medium'
+            : 'pl-new-vis-btn px-2 py-0.5 border hairline text-muted hover:border-[#ff4d2e]';
+        });
+      });
+    });
+    if (plCreateSaveBtn) {
+      plCreateSaveBtn.addEventListener('click', () => {
+        const pl = createCustomPlaylist(plCreateName?.value, newPlVisibility);
+        if (!pl) {
+          showToast('ISI NAMA PLAYLIST DULU');
+          return;
+        }
+        plCreateName.value = '';
+        plCreateBar.classList.add('hidden');
+        renderMusicModal();
+        showToast(`PLAYLIST "${pl.name.toUpperCase()}" DIBUAT (${pl.visibility.toUpperCase()})`);
+      });
+    }
+    if (plVisBtn) {
+      plVisBtn.addEventListener('click', () => {
+        const pl = userPlaylists.find((p) => p.id === viewPlaylistId);
+        if (!pl || pl.shared) return;
+        pl.visibility = pl.visibility === 'public' ? 'private' : 'public';
+        saveUserPlaylists();
+        syncPlaylistSelectorUI();
+        showToast(`STATUS: ${pl.visibility.toUpperCase()}`);
+      });
+    }
+    if (plShareBtn) {
+      plShareBtn.addEventListener('click', () => {
+        const pl = userPlaylists.find((p) => p.id === viewPlaylistId);
+        if (!pl) return;
+        if (pl.visibility !== 'public') {
+          showToast('UBAH KE PUBLIC DULU UNTUK SHARE');
+          return;
+        }
+        if (!pl.tracks || !pl.tracks.length) {
+          showToast('PLAYLIST MASIH KOSONG');
+          return;
+        }
+        const token = encodeSharePayload(pl);
+        const shareUrl = `${window.location.origin}${window.location.pathname}?pl=${token}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(() => showToast('LINK PLAYLIST PUBLIC DISALIN!')).catch(() => showToast('GAGAL SALIN LINK'));
+        } else {
+          showToast('COPY LINK TIDAK DIDUKUNG');
+        }
+      });
+    }
+    if (plDelBtn) {
+      plDelBtn.addEventListener('click', () => {
+        const idx = userPlaylists.findIndex((p) => p.id === viewPlaylistId);
+        if (idx === -1) return;
+        const removed = userPlaylists.splice(idx, 1)[0];
+        saveUserPlaylists();
+        viewPlaylistId = 'xinnfn_public';
+        syncPlaylistSelectorUI();
+        renderMusicModal();
+        showToast(`DIHAPUS: ${removed.name.toUpperCase()}`);
+      });
+    }
+    if (plPickerCloseBtn) plPickerCloseBtn.addEventListener('click', closeAddToPlaylistPicker);
+    if (plPickerList) {
+      plPickerList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pick-pl]');
+        if (!btn || !pendingAddTrack) return;
+        addTrackToCustomPlaylist(btn.dataset.pickPl, pendingAddTrack);
+        closeAddToPlaylistPicker();
+      });
+    }
+    document.querySelectorAll('.pl-pick-vis-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pickerPlVisibility = btn.dataset.pickVis || 'private';
+        document.querySelectorAll('.pl-pick-vis-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'pl-pick-vis-btn px-2 py-1 border hairline accent-bg text-white font-medium'
+            : 'pl-pick-vis-btn px-2 py-1 border hairline text-muted hover:border-[#ff4d2e]';
+        });
+      });
+    });
+    if (plPickerCreateBtn) {
+      plPickerCreateBtn.addEventListener('click', () => {
+        if (!pendingAddTrack) return;
+        const pl = createCustomPlaylist(plPickerNewName?.value, pickerPlVisibility);
+        if (!pl) {
+          showToast('ISI NAMA PLAYLIST DULU');
+          return;
+        }
+        addTrackToCustomPlaylist(pl.id, pendingAddTrack);
+        closeAddToPlaylistPicker();
+      });
+    }
+
     function renderMusicModal() {
-      if (musicModalCount) musicModalCount.textContent = `${playlist.length} TRACKS`;
+      syncPlaylistSelectorUI();
+      const viewed = getViewedPlaylistObj();
+      const list = viewed.tracks || [];
+      if (musicModalCount) musicModalCount.textContent = `${list.length} TRACKS`;
       if (modalPlayBtn) modalPlayBtn.textContent = isPlaying ? 'PAUSE' : 'PLAY';
       if (modalShufBtn) modalShufBtn.textContent = `SHUF: ${isShuffled ? 'ON' : 'OFF'}`;
       if (modalLoopBtn) modalLoopBtn.textContent = `LOOP: ${loopMode.toUpperCase()}`;
 
       const q = modalFilterQuery.trim().toLowerCase();
-      const filtered = playlist
+      const filtered = list
         .map((item, idx) => ({ item, idx }))
         .filter(({ item }) => !q || item.title.toLowerCase().includes(q) || (item.artist && item.artist.toLowerCase().includes(q)));
 
       if (!filtered.length) {
-        modalPlaylistItems.innerHTML = `<div class="p-4 mono text-xs text-muted">Tidak ada lagu yang cocok.</div>`;
+        modalPlaylistItems.innerHTML = `<div class="p-4 mono text-xs text-muted">${list.length ? 'Tidak ada lagu yang cocok.' : 'Playlist masih kosong. Klik + pada lagu di YT MUSIC atau XinnFN Playlist untuk menambah.'}</div>`;
         return;
       }
 
       modalPlaylistItems.innerHTML = filtered.map(({ item, idx }) => {
-        const active = idx === trackIdx;
+        const active = (playingPlaylistId === viewed.id) && (idx === trackIdx);
+        const actionBtn = viewed.locked
+          ? `<button type="button" data-modal-add="${idx}" class="modal-add-pl-btn px-1.5 py-0.5 border hairline text-muted hover:border-[#ff4d2e] shrink-0" title="Simpan ke playlist kamu">+</button>`
+          : (!viewed.shared ? `<button type="button" data-modal-rem="${idx}" class="modal-rem-pl-btn px-1.5 py-0.5 border hairline text-muted hover:border-[#ff4d2e] shrink-0" title="Hapus dari playlist">×</button>` : '');
         return `
-          <button type="button" data-modal-track="${idx}" class="modal-track-btn w-full px-4 py-2.5 text-left flex items-center justify-between gap-3 hover:bg-white/5 transition-colors ${active ? 'bg-white/[0.04]' : ''}">
-            <div class="min-w-0">
+          <div class="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors ${active ? 'bg-white/[0.04]' : ''}">
+            <button type="button" data-modal-track="${idx}" class="modal-track-btn flex-1 min-w-0 text-left">
               <div class="mono text-xs truncate ${active ? 'accent-text font-semibold' : ''}">${escapeHtml(item.title)}</div>
               ${item.artist ? `<div class="mono text-[10px] text-muted truncate">${escapeHtml(item.artist)}</div>` : ''}
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0 mono text-[10px]">
+              ${active ? `<span class="accent-text">${isPlaying ? 'PLAYING' : 'ACTIVE'}</span>` : ''}
+              ${actionBtn}
             </div>
-            <span class="mono text-[10px] shrink-0 ${active ? 'accent-text' : 'text-muted'}">${active ? (isPlaying ? 'PLAYING' : 'ACTIVE') : ''}</span>
-          </button>
+          </div>
         `;
       }).join('');
     }
@@ -3527,8 +3922,32 @@
       renderMusicModal();
     });
     modalPlaylistItems.addEventListener('click', (e) => {
+      const addBtn = e.target.closest('.modal-add-pl-btn');
+      if (addBtn) {
+        const viewed = getViewedPlaylistObj();
+        const item = viewed.tracks[Number(addBtn.dataset.modalAdd)];
+        if (item) openAddToPlaylistPicker(item);
+        return;
+      }
+      const remBtn = e.target.closest('.modal-rem-pl-btn');
+      if (remBtn) {
+        const pl = userPlaylists.find((p) => p.id === viewPlaylistId);
+        if (pl && !pl.shared) {
+          pl.tracks.splice(Number(remBtn.dataset.modalRem), 1);
+          saveUserPlaylists();
+          syncPlaylistSelectorUI();
+          renderMusicModal();
+        }
+        return;
+      }
       const btn = e.target.closest('.modal-track-btn');
       if (!btn) return;
+      const viewed = getViewedPlaylistObj();
+      if (!viewed.tracks || !viewed.tracks.length) return;
+      playingPlaylistId = viewed.id;
+      playlist.length = 0;
+      playlist.push(...viewed.tracks);
+      renderPlaylistDrawer();
       trackIdx = Number(btn.dataset.modalTrack);
       playCurrentTrack();
       renderMusicModal();
@@ -3615,33 +4034,32 @@
     });
 
     function addOrPlayYtmItem(item, autoPlay) {
+      const ytmTrack = {
+        title: `${item.artist} — ${item.title}`,
+        rawTitle: item.title,
+        artist: item.artist,
+        videoId: item.videoId,
+        durationSec: item.durationSec || 0,
+        thumbnail: item.thumbnail || '',
+        type: 'ytm',
+        url: `ytm:${item.videoId}`
+      };
+      if (!autoPlay) {
+        openAddToPlaylistPicker(ytmTrack);
+        return;
+      }
       const existingIdx = playlist.findIndex((x) => x.type === 'ytm' && x.videoId === item.videoId);
       let targetIdx = existingIdx;
       if (targetIdx === -1) {
         const num = String(playlist.length + 1).padStart(2, '0');
-        playlist.push({
-          title: `${num} · ${item.artist} — ${item.title}`,
-          rawTitle: item.title,
-          artist: item.artist,
-          videoId: item.videoId,
-          durationSec: item.durationSec || 0,
-          thumbnail: item.thumbnail || '',
-          type: 'ytm',
-          url: `ytm:${item.videoId}`
-        });
+        playlist.push({ ...ytmTrack, title: `${num} · ${item.artist} — ${item.title}` });
         targetIdx = playlist.length - 1;
         renderPlaylistDrawer();
       }
-      if (autoPlay) {
-        trackIdx = targetIdx;
-        playCurrentTrack();
-        renderMusicModal();
-        loadLyricsForCurrentTrack();
-      } else {
-        updateAudioUI();
-        renderMusicModal();
-        showToast(`DITAMBAHKAN: ${item.title}`);
-      }
+      trackIdx = targetIdx;
+      playCurrentTrack();
+      renderMusicModal();
+      loadLyricsForCurrentTrack();
     }
 
     function renderYtmResults(items) {
