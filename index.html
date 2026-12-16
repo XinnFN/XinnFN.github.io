@@ -614,6 +614,28 @@
     @media (hover: none), (pointer: coarse) {
       #cursorDot, #cursorRing { display: none !important; }
     }
+    /* Dynamic Island */
+    #dynamicIsland {
+      transition: width 0.36s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.36s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, background-color 0.3s ease;
+      background: rgba(10, 10, 14, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      color: #f4f1ea;
+    }
+    html[data-theme="paper"] #dynamicIsland {
+      background: rgba(20, 20, 22, 0.92);
+      color: #f4f1ea;
+    }
+    html[data-theme="glass"] #dynamicIsland {
+      background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 55%, rgba(255,255,255,0.13) 100%) !important;
+      border: 1px solid rgba(255,255,255,0.34) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 16px 40px rgba(0,0,0,0.48) !important;
+      backdrop-filter: blur(32px) saturate(210%) brightness(1.08) !important;
+      -webkit-backdrop-filter: blur(32px) saturate(210%) brightness(1.08) !important;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body class="min-h-screen selection:bg-[#ff4d2e]/25">
@@ -676,6 +698,45 @@
       </div>
     </div>
   </header>
+
+  <!-- Dynamic Island (Now Playing + Live Synced Lyrics) -->
+  <div id="dynamicIslandWrap" class="fixed top-[54px] md:top-2.5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-[360px] md:max-w-[420px] flex justify-center pointer-events-none">
+    <div id="dynamicIsland" class="pointer-events-auto w-full rounded-[24px] px-3.5 py-2 cursor-pointer select-none">
+      <!-- Compact Row -->
+      <div class="flex items-center justify-between gap-2.5 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div id="diEq" class="flex items-end gap-[2px] h-3 shrink-0" aria-hidden="true">
+            <span class="eq-bar eq-bar-1 w-[2px] h-full accent-bg"></span>
+            <span class="eq-bar eq-bar-2 w-[2px] h-full accent-bg"></span>
+            <span class="eq-bar eq-bar-3 w-[2px] h-full accent-bg"></span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div id="diTitle" class="mono text-[11px] font-medium truncate">Midnight Loop (Synth)</div>
+            <div id="diCompactLyric" class="text-[11px] text-white/75 truncate">Tap to expand · lyrics</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0 mono text-[10px]">
+          <button id="diPlayBtn" type="button" aria-label="Dynamic Island Play or Pause" class="px-2 py-0.5 rounded-full accent-bg text-white font-medium hover:opacity-90">PLAY</button>
+          <button id="diNextBtn" type="button" aria-label="Dynamic Island Next" class="px-1.5 py-0.5 rounded-full border border-white/20 hover:border-white/50">&gt;</button>
+        </div>
+      </div>
+      <!-- Expanded Area -->
+      <div id="diExpanded" class="hidden mt-2.5 pt-2.5 border-t border-white/15 space-y-2">
+        <div class="flex items-center justify-between gap-2 mono text-[10px] text-white/65">
+          <span id="diArtist" class="truncate">XinnFN</span>
+          <button id="diOpenModalBtn" type="button" class="px-2 py-0.5 rounded-full border border-white/20 hover:border-white/60 text-white shrink-0">FULL LYRICS -&gt;</button>
+        </div>
+        <div class="h-1 w-full rounded-full bg-white/15 overflow-hidden">
+          <div id="diProgress" class="h-full accent-bg transition-all duration-150" style="width: 0%;"></div>
+        </div>
+        <div id="diLyricBox" class="py-1 space-y-0.5 min-h-[42px]">
+          <div id="diLrcOrig" class="text-xs font-medium text-white leading-snug">Menunggu lirik...</div>
+          <div id="diLrcRom" class="hidden text-[11px] italic accent-text leading-snug"></div>
+          <div id="diLrcIndo" class="hidden text-[11px] text-white/70 leading-snug"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <main class="max-w-7xl mx-auto px-5 lg:px-10">
     <!-- Asymmetric Editorial Hero -->
@@ -2076,6 +2137,7 @@
         pillLabel.textContent = isPlaying ? (isMuted ? 'MUTED' : 'PLAYING') : 'AUDIO';
       }
       updateMediaSession();
+      if (typeof updateDynamicIslandTrackUI === 'function') updateDynamicIslandTrackUI();
       renderPlaylistDrawer();
     }
 
@@ -2120,6 +2182,12 @@
     function playCurrentTrack() {
       const reqId = ++playSeq;
       const t = playlist[trackIdx] || playlist[0];
+      const prevTrackKey = playCurrentTrack._lastKey;
+      const curTrackKey = t ? (t.url || t.title) : '';
+      if (prevTrackKey !== curTrackKey) {
+        playCurrentTrack._lastKey = curTrackKey;
+        if (typeof syncDynamicIslandForTrack === 'function') syncDynamicIslandForTrack();
+      }
       isPlaying = true;
       if (t.type === 'synth') {
         playFailStreak = 0;
@@ -2279,6 +2347,7 @@
     function attemptAutoStart() {
       if (isPlaying) return;
       const t = playlist[trackIdx] || playlist[0];
+      if (typeof syncDynamicIslandForTrack === 'function') syncDynamicIslandForTrack();
       if (!t || t.type !== 'file') return;
       isPlaying = true;
       stopSynth();
@@ -2693,6 +2762,176 @@
       }
     }
 
+    // --- Dynamic Island State & Sync ---
+    const dynamicIsland = document.getElementById('dynamicIsland');
+    const diExpanded = document.getElementById('diExpanded');
+    const diEq = document.getElementById('diEq');
+    const diTitle = document.getElementById('diTitle');
+    const diArtist = document.getElementById('diArtist');
+    const diCompactLyric = document.getElementById('diCompactLyric');
+    const diPlayBtn = document.getElementById('diPlayBtn');
+    const diNextBtn = document.getElementById('diNextBtn');
+    const diOpenModalBtn = document.getElementById('diOpenModalBtn');
+    const diProgress = document.getElementById('diProgress');
+    const diLrcOrig = document.getElementById('diLrcOrig');
+    const diLrcRom = document.getElementById('diLrcRom');
+    const diLrcIndo = document.getElementById('diLrcIndo');
+
+    let diEnrichedLines = []; // [{ time, orig, isJp, romaji, indo }]
+    let diCurrentIdx = -1;
+
+    function updateDynamicIslandTrackUI() {
+      const t = playlist[trackIdx] || playlist[0];
+      if (!t || !diTitle) return;
+      const meta = getTrackMeta(t);
+      diTitle.textContent = meta.cleanTitle || t.title;
+      diArtist.textContent = meta.cleanArtist || (t.type === 'synth' ? 'Built-in Synth' : 'XinnFN // PULL');
+      diPlayBtn.textContent = isPlaying ? 'PAUSE' : 'PLAY';
+      diEq.classList.toggle('eq-playing', isPlaying && !isMuted);
+      if (t.type === 'synth') {
+        diCompactLyric.textContent = isPlaying ? 'Synth loop playing...' : 'Tap to expand · audio';
+        diLrcOrig.textContent = 'Instrumental synth loop';
+        diLrcRom.classList.add('hidden');
+        diLrcIndo.classList.add('hidden');
+      }
+    }
+
+    function updateDynamicIslandLyric(curTime) {
+      if (!diEnrichedLines.length) return;
+      let idx = 0;
+      for (let i = 0; i < diEnrichedLines.length; i++) {
+        if (diEnrichedLines[i].time !== null && curTime >= diEnrichedLines[i].time) idx = i;
+        else if (diEnrichedLines[i].time !== null) break;
+      }
+      if (idx === diCurrentIdx) return;
+      diCurrentIdx = idx;
+      const row = diEnrichedLines[idx];
+      if (!row) return;
+
+      diLrcOrig.textContent = row.orig;
+      if (row.isJp && row.romaji) {
+        diLrcRom.textContent = row.romaji;
+        diLrcRom.classList.remove('hidden');
+      } else {
+        diLrcRom.classList.add('hidden');
+      }
+      if (row.indo) {
+        diLrcIndo.textContent = row.indo;
+        diLrcIndo.classList.remove('hidden');
+      } else {
+        diLrcIndo.classList.add('hidden');
+      }
+
+      const compactSub = [row.orig, (row.isJp && row.romaji) ? row.romaji : '', row.indo].filter(Boolean).join(' · ');
+      diCompactLyric.textContent = compactSub || row.orig;
+    }
+
+    async function syncDynamicIslandForTrack() {
+      updateDynamicIslandTrackUI();
+      const t = playlist[trackIdx] || playlist[0];
+      if (!t || t.type === 'synth') {
+        diEnrichedLines = [];
+        diCurrentIdx = -1;
+        return;
+      }
+      const key = t.url || t.title;
+      diEnrichedLines = [];
+      diCurrentIdx = -1;
+      diCompactLyric.textContent = 'Mencari lirik...';
+      diLrcOrig.textContent = 'Mencari lirik...';
+      diLrcRom.classList.add('hidden');
+      diLrcIndo.classList.add('hidden');
+
+      let data = lyricsCache.get(key);
+      if (data === undefined) {
+        try {
+          const saved = localStorage.getItem('xinnfn_lyrics_' + key);
+          if (saved) data = /\[\d{1,2}:\d{2}/.test(saved) ? { synced: saved } : { plain: saved };
+        } catch (_) {}
+      }
+      if (data === undefined && t.lyrics) {
+        data = /\[\d{1,2}:\d{2}/.test(t.lyrics) ? { synced: t.lyrics } : { plain: t.lyrics };
+      }
+      if (data === undefined) {
+        const { cleanTitle, cleanArtist } = getTrackMeta(t);
+        const qTitle = cleanSearchTitle(cleanTitle);
+        const urls = [];
+        if (cleanArtist && qTitle) urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(qTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`);
+        if (qTitle) urls.push(`https://lrclib.net/api/search?q=${encodeURIComponent(`${qTitle} ${cleanArtist}`.trim())}`);
+        data = null;
+        for (const u of urls) {
+          try {
+            const res = await fetch(u);
+            if (!res.ok) continue;
+            const arr = await res.json();
+            if (Array.isArray(arr) && arr.length) {
+              const best = arr.find(x => x.syncedLyrics) || arr.find(x => x.plainLyrics);
+              if (best) {
+                data = { synced: best.syncedLyrics || '', plain: best.plainLyrics || '' };
+                break;
+              }
+            }
+          } catch (_) {}
+        }
+        if (t !== playlist[trackIdx]) return;
+        lyricsCache.set(key, data);
+      }
+
+      if (!data || (!data.synced && !data.plain)) {
+        diCompactLyric.textContent = 'Lirik tidak ditemukan · tap untuk cari';
+        diLrcOrig.textContent = 'Lirik tidak ditemukan.';
+        return;
+      }
+
+      let entries = [];
+      if (data.synced) entries = parseLrc(data.synced);
+      if (!entries.length && data.plain) {
+        entries = String(data.plain).split(/\r?\n/).filter(Boolean).map(text => ({ time: null, text }));
+      }
+      if (!entries.length) return;
+
+      const rawTexts = entries.map(e => e.text);
+      diEnrichedLines = entries.map((e, i) => ({
+        time: e.time,
+        orig: e.text,
+        isJp: hasJapanese(e.text),
+        romaji: hasJapanese(e.text) ? toKanaRomaji(e.text) : '',
+        indo: ''
+      }));
+      updateDynamicIslandLyric(audioEl.currentTime || 0);
+
+      const translated = await fetchLineTranslations(rawTexts);
+      if (t !== playlist[trackIdx]) return;
+      diEnrichedLines = entries.map((e, i) => ({
+        time: e.time,
+        orig: e.text,
+        isJp: translated[i]?.isJp || false,
+        romaji: translated[i]?.romaji || '',
+        indo: translated[i]?.indo || ''
+      }));
+      diCurrentIdx = -1;
+      updateDynamicIslandLyric(audioEl.currentTime || 0);
+    }
+
+    if (dynamicIsland) {
+      dynamicIsland.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        diExpanded.classList.toggle('hidden');
+      });
+      diPlayBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePlay();
+      });
+      diNextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stepTrack(1);
+      });
+      diOpenModalBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openMusicModal();
+      });
+    }
+
     function syncLyricsHighlight() {
       if (!activeSyncedLines.length || musicModal.classList.contains('hidden')) return;
       const cur = audioEl.currentTime || 0;
@@ -2947,7 +3186,15 @@
       showToast('LIRIK DISIMPAN');
     });
 
-    audioEl.addEventListener('timeupdate', syncLyricsHighlight);
+    audioEl.addEventListener('timeupdate', () => {
+      syncLyricsHighlight();
+      if (playlist[trackIdx]?.type === 'file') {
+        const dur = audioEl.duration || 0;
+        const cur = audioEl.currentTime || 0;
+        if (diProgress) diProgress.style.width = dur > 0 ? `${Math.min(100, (cur / dur) * 100)}%` : '0%';
+        updateDynamicIslandLyric(cur);
+      }
+    });
 
     // --- Custom Context Menu ---
     const ctxMenu = document.getElementById('ctxMenu');
