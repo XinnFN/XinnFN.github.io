@@ -2357,9 +2357,18 @@
       } catch (_) {}
     });
 
+    const DEFAULT_YTM_WORKER = 'https://ytmusicmetro.xynnjhu.workers.dev';
+    function getYtmWorkerBase() {
+      try {
+        const saved = (localStorage.getItem('xinnfn_ytm_worker') || '').trim().replace(/\/$/, '');
+        return saved || DEFAULT_YTM_WORKER;
+      } catch (_) {
+        return DEFAULT_YTM_WORKER;
+      }
+    }
+
     async function resolveYtmAudioUrl(videoId) {
-      let workerBase = '';
-      try { workerBase = (localStorage.getItem('xinnfn_ytm_worker') || '').trim().replace(/\/$/, ''); } catch (_) {}
+      const workerBase = getYtmWorkerBase();
       if (workerBase) {
         try {
           const r = await fetch(`${workerBase}/stream?id=${encodeURIComponent(videoId)}`);
@@ -3512,10 +3521,21 @@
     let ytmFilter = 'songs';
     let ytmLastItems = [];
 
+    function escHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     try {
-      const savedW = localStorage.getItem('xinnfn_ytm_worker') || '';
+      const savedW = localStorage.getItem('xinnfn_ytm_worker') || DEFAULT_YTM_WORKER;
       if (ytmWorkerInput && savedW) ytmWorkerInput.value = savedW;
-    } catch (_) {}
+    } catch (_) {
+      if (ytmWorkerInput) ytmWorkerInput.value = DEFAULT_YTM_WORKER;
+    }
 
     function switchMusicLeftTab(tab) {
       const isYtm = tab === 'ytm';
@@ -3615,24 +3635,28 @@
     async function runYtmSearch() {
       const q = (ytmSearchInput?.value || '').trim();
       if (!q) return;
-      ytmResults.innerHTML = `<div class="p-4 mono text-xs text-muted">Mencari "${escHtml(q)}" di YouTube Music...</div>`;
-      let workerBase = '';
-      try { workerBase = (localStorage.getItem('xinnfn_ytm_worker') || '').trim().replace(/\/$/, ''); } catch (_) {}
+      try {
+        ytmResults.innerHTML = `<div class="p-4 mono text-xs text-muted">Mencari "${escHtml(q)}" di YouTube Music...</div>`;
+        const workerBase = getYtmWorkerBase();
 
-      if (workerBase) {
-        try {
-          ytmStatus.textContent = 'SEARCHING // WORKER';
-          const res = await fetch(`${workerBase}/search?q=${encodeURIComponent(q)}&filter=${ytmFilter}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data.items)) {
-              ytmStatus.textContent = `WORKER // ${data.items.length} HASIL`;
-              renderYtmResults(data.items);
-              return;
+        if (workerBase) {
+          try {
+            ytmStatus.textContent = 'SEARCHING // WORKER';
+            const res = await fetch(`${workerBase}/search?q=${encodeURIComponent(q)}&filter=${ytmFilter}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.items)) {
+                ytmStatus.textContent = `WORKER // ${data.items.length} HASIL`;
+                renderYtmResults(data.items);
+                return;
+              }
+            } else {
+              ytmStatus.textContent = `WORKER HTTP ${res.status} // FALLBACK`;
             }
+          } catch (_) {
+            ytmStatus.textContent = 'WORKER ERROR // FALLBACK';
           }
-        } catch (_) {}
-      }
+        }
 
       const pipedFilter = ytmFilter === 'videos' ? 'music_videos' : 'music_songs';
       const hosts = [
@@ -3672,8 +3696,12 @@
           return;
         } catch (_) {}
       }
-      ytmStatus.textContent = 'PUBLIC API LIMIT // PAKAI WORKER';
-      ytmResults.innerHTML = `<div class="p-4 mono text-xs text-muted leading-relaxed">Instance publik lagi kena limit YouTube. Klik tombol <span class="accent-text">WORKER</span> di atas untuk pasang URL <code>metrolist-worker.js</code> kamu sendiri (gratis di Cloudflare Workers).</div>`;
+        ytmStatus.textContent = 'PUBLIC API LIMIT // CEK WORKER';
+        ytmResults.innerHTML = `<div class="p-4 mono text-xs text-muted leading-relaxed">Worker &amp; instance publik gagal merespons. Pastikan isi file Worker di Cloudflare sesuai dengan <code>metrolist-worker.js</code>.</div>`;
+      } catch (err) {
+        ytmStatus.textContent = 'SEARCH ERROR';
+        ytmResults.innerHTML = `<div class="p-4 mono text-xs text-muted">Gagal mencari: ${escHtml(err?.message || err)}</div>`;
+      }
     }
 
     if (ytmSearchBtn) ytmSearchBtn.addEventListener('click', runYtmSearch);
