@@ -1222,9 +1222,12 @@
         <!-- Right: Lyrics -->
         <div class="md:col-span-7 flex flex-col min-h-0 overflow-hidden">
           <div class="px-5 py-3.5 border-b hairline flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div class="min-w-0">
-              <div id="lyricsTrackTitle" class="font-display text-lg font-bold truncate">Midnight Loop (Synth)</div>
-              <div id="lyricsTrackArtist" class="mono text-[11px] text-muted truncate">XinnFN · Built-in Synth</div>
+            <div class="flex items-center gap-3 min-w-0">
+              <img id="lyricsTrackThumb" src="" alt="" class="hidden w-10 h-10 object-cover border hairline shrink-0 cursor-pointer hover:opacity-85" title="Klik untuk lihat/perbesar video" />
+              <div class="min-w-0">
+                <div id="lyricsTrackTitle" class="font-display text-lg font-bold truncate">Midnight Loop (Synth)</div>
+                <div id="lyricsTrackArtist" class="mono text-[11px] text-muted truncate">XinnFN · Built-in Synth</div>
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 mono text-[10px]">
               <span id="lyricsSyncBadge" class="px-2 py-0.5 border hairline text-muted">PLAIN</span>
@@ -2326,14 +2329,88 @@
     let playFailStreak = 0;
     let playSeq = 0;
     const ytmMiniCard = document.getElementById('ytmMiniCard');
+    const ytmShowPill = document.getElementById('ytmShowPill');
+    const ytmVideoWrap = document.getElementById('ytmVideoWrap');
+    const ytmQualitySelect = document.getElementById('ytmQualitySelect');
+    const ytmExpandBtn = document.getElementById('ytmExpandBtn');
+    const ytmFullBtn = document.getElementById('ytmFullBtn');
+    const ytmHideBtn = document.getElementById('ytmHideBtn');
     const ytmOpenExtLink = document.getElementById('ytmOpenExtLink');
     const ytmIframeHost = document.getElementById('ytmIframeHost');
     let ytPlayer = null;
     let ytApiPromise = null;
     let ytmModeActive = false;
+    let ytmExpanded = false;
+    let ytmUserHidden = false;
+    let ytmPrefQuality = 'default';
     let ytmCurTime = 0;
     let ytmDurTime = 0;
     let ytmTickTimer = null;
+
+    try {
+      const sq = localStorage.getItem('xinnfn_ytm_quality');
+      if (sq) {
+        ytmPrefQuality = sq;
+        if (ytmQualitySelect) ytmQualitySelect.value = sq;
+      }
+    } catch (_) {}
+
+    function applyYtmQuality(q) {
+      ytmPrefQuality = q || 'default';
+      try { localStorage.setItem('xinnfn_ytm_quality', ytmPrefQuality); } catch (_) {}
+      if (ytPlayer && typeof ytPlayer.setPlaybackQuality === 'function') {
+        try {
+          ytPlayer.setPlaybackQuality(ytmPrefQuality);
+          if (ytmPrefQuality !== 'default' && typeof ytPlayer.getVideoData === 'function') {
+            const vid = ytPlayer.getVideoData()?.video_id;
+            const cur = typeof ytPlayer.getCurrentTime === 'function' ? ytPlayer.getCurrentTime() : 0;
+            if (vid && typeof ytPlayer.loadVideoById === 'function') {
+              ytPlayer.loadVideoById({ videoId: vid, startSeconds: cur, suggestedQuality: ytmPrefQuality });
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    if (ytmQualitySelect) {
+      ytmQualitySelect.addEventListener('change', () => applyYtmQuality(ytmQualitySelect.value));
+    }
+    if (ytmExpandBtn) {
+      ytmExpandBtn.addEventListener('click', () => {
+        ytmExpanded = !ytmExpanded;
+        if (ytmMiniCard) {
+          ytmMiniCard.classList.toggle('w-[240px]', !ytmExpanded);
+          ytmMiniCard.classList.toggle('w-[520px]', ytmExpanded);
+        }
+        ytmExpandBtn.textContent = ytmExpanded ? 'SMALL' : 'BIG';
+      });
+    }
+    if (ytmFullBtn) {
+      ytmFullBtn.addEventListener('click', () => {
+        const target = ytmVideoWrap || ytmMiniCard;
+        if (!target) return;
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (target.requestFullscreen) {
+          target.requestFullscreen().catch(() => {});
+        }
+      });
+    }
+    if (ytmHideBtn) {
+      ytmHideBtn.addEventListener('click', () => {
+        ytmUserHidden = true;
+        if (ytmMiniCard) ytmMiniCard.classList.add('hidden');
+      if (ytmShowPill) ytmShowPill.classList.add('hidden');
+        if (ytmShowPill && ytmModeActive) ytmShowPill.classList.remove('hidden');
+      });
+    }
+    if (ytmShowPill) {
+      ytmShowPill.addEventListener('click', () => {
+        ytmUserHidden = false;
+        ytmShowPill.classList.add('hidden');
+        if (ytmMiniCard && ytmModeActive) ytmMiniCard.classList.remove('hidden');
+      });
+    }
 
     function loadYouTubeIframeAPI() {
       if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
@@ -2408,13 +2485,18 @@
       ytmModeActive = true;
       ytmCurTime = 0;
       ytmDurTime = t.durationSec || 0;
-      if (ytmMiniCard) ytmMiniCard.classList.remove('hidden');
+      if (ytmUserHidden) {
+        if (ytmShowPill) ytmShowPill.classList.remove('hidden');
+      } else {
+        if (ytmMiniCard) ytmMiniCard.classList.remove('hidden');
+        if (ytmShowPill) ytmShowPill.classList.add('hidden');
+      }
       if (ytmOpenExtLink) ytmOpenExtLink.href = `https://music.youtube.com/watch?v=${encodeURIComponent(t.videoId)}`;
       startYtmTick();
 
       if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
         try {
-          ytPlayer.loadVideoById(t.videoId);
+          ytPlayer.loadVideoById({ videoId: t.videoId, suggestedQuality: ytmPrefQuality });
           sendYtmCmd('setVolume', [Math.round((isMuted ? 0 : volumeLevel) * 100)]);
           return;
         } catch (_) {}
@@ -2430,6 +2512,7 @@
             autoplay: 1,
             playsinline: 1,
             controls: 1,
+            fs: 1,
             rel: 0,
             origin: window.location.origin
           },
@@ -3437,6 +3520,23 @@
       const { cleanTitle, cleanArtist } = getTrackMeta(t);
       lyricsTrackTitle.textContent = cleanTitle || t.title;
       lyricsTrackArtist.textContent = cleanArtist || (t.type === 'synth' ? 'XinnFN · Built-in Synth' : 'Local / Repo Track');
+      const lyricsTrackThumbEl = document.getElementById('lyricsTrackThumb');
+      if (lyricsTrackThumbEl) {
+        const thumbUrl = t.thumbnail || (t.videoId ? `https://i.ytimg.com/vi/${t.videoId}/hqdefault.jpg` : '');
+        if (thumbUrl) {
+          lyricsTrackThumbEl.src = thumbUrl;
+          lyricsTrackThumbEl.classList.remove('hidden');
+          lyricsTrackThumbEl.onclick = () => {
+            if (t.type === 'ytm') {
+              ytmUserHidden = false;
+              if (ytmShowPill) ytmShowPill.classList.add('hidden');
+              if (ytmMiniCard) ytmMiniCard.classList.remove('hidden');
+            }
+          };
+        } else {
+          lyricsTrackThumbEl.classList.add('hidden');
+        }
+      }
 
       if (t.type === 'synth') {
         lyricsSyncBadge.textContent = 'SYNTH';
@@ -4646,12 +4746,25 @@
   </script>
   <div id="cursorDot" class="hidden" aria-hidden="true"></div>
   <div id="cursorRing" class="hidden" aria-hidden="true"></div>
-  <div id="ytmMiniCard" class="hidden fixed bottom-4 left-4 z-40 w-[192px] border hairline shadow-2xl overflow-hidden" style="background-color: var(--bg);">
-    <div class="px-2 py-1 border-b hairline flex items-center justify-between mono text-[9px] text-muted">
-      <span class="truncate">YT MUSIC STREAM</span>
-      <a id="ytmOpenExtLink" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" class="hover:text-[#ff4d2e] shrink-0">YT -&gt;</a>
+  <button id="ytmShowPill" type="button" class="hidden fixed bottom-4 left-4 z-40 px-3 py-1.5 border hairline shadow-xl mono text-[10px] hover:border-[#ff4d2e]" style="background-color: var(--bg); color: var(--text);">SHOW VIDEO</button>
+  <div id="ytmMiniCard" class="hidden fixed bottom-4 left-4 z-[60] w-[240px] max-w-[92vw] border hairline shadow-2xl overflow-hidden transition-[width] duration-200" style="background-color: var(--bg);">
+    <div class="px-2 py-1 border-b hairline flex items-center justify-between gap-1.5 mono text-[9px] text-muted">
+      <span class="truncate">YT STREAM</span>
+      <div class="flex items-center gap-1 shrink-0">
+        <select id="ytmQualitySelect" aria-label="Video resolution" class="px-1 py-0.5 border hairline bg-transparent text-[9px] focus:outline-none" style="background-color: var(--bg); color: var(--text);">
+          <option value="default">AUTO</option>
+          <option value="hd1080">1080p</option>
+          <option value="hd720">720p</option>
+          <option value="large">480p</option>
+          <option value="medium">360p</option>
+        </select>
+        <button id="ytmExpandBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Mode Theater">BIG</button>
+        <button id="ytmFullBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Fullscreen">FULL</button>
+        <a id="ytmOpenExtLink" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" class="px-1 py-0.5 border hairline hover:text-[#ff4d2e]" title="Buka di YouTube Music">YT</a>
+        <button id="ytmHideBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Sembunyikan video">_</button>
+      </div>
     </div>
-    <div class="w-full aspect-video bg-black">
+    <div id="ytmVideoWrap" class="relative w-full aspect-video bg-black">
       <div id="ytmIframeHost" class="w-full h-full"></div>
     </div>
   </div>
