@@ -1358,6 +1358,21 @@
             <div id="deskVideoSlot" class="relative w-full max-w-[440px] mx-auto bg-black border hairline overflow-hidden" style="height: 276px;">
               <img id="deskStageCover" src="" alt="" class="hidden w-full h-full object-cover" />
             </div>
+            <div id="deskStageBar" class="w-full max-w-[440px] mx-auto pt-2 space-y-1.5">
+              <div id="deskSeekWrap" class="py-1 -my-1 cursor-pointer touch-none">
+                <div class="h-1 w-full bg-white/15 relative overflow-hidden">
+                  <div id="deskSeekFill" class="h-full accent-bg" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between mono text-[11px]">
+                <div class="flex items-center gap-2">
+                  <button id="deskPrevBtn" type="button" aria-label="Previous" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]">|&lt;</button>
+                  <button id="deskPlayBtn" type="button" class="px-2.5 py-0.5 accent-bg text-white font-medium">PLAY</button>
+                  <button id="deskNextBtn" type="button" aria-label="Next" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]">&gt;|</button>
+                </div>
+                <span id="deskTimeLabel" class="text-muted tabular-nums">0:00 / 0:00</span>
+              </div>
+            </div>
           </div>
           <div id="lyricsSearchBar" class="hidden px-5 py-2.5 border-b hairline flex flex-wrap items-center gap-2 mono text-xs shrink-0" style="background-color: var(--surface);">
             <input id="lyricsCustomQuery" type="text" placeholder="cari lirik manual (judul / artis)..." class="flex-1 min-w-[160px] px-2.5 py-1 border hairline bg-transparent focus:outline-none focus:border-[#ff4d2e]" />
@@ -1449,6 +1464,7 @@
     </div>
     <div id="ytmVideoWrap" class="relative w-full aspect-video bg-black">
       <div id="ytmIframeHost" class="w-full h-full"></div>
+      <div id="ytmCleanOverlay" class="absolute inset-0 z-[5] cursor-pointer" title="Klik: Play/Pause · Double-klik: Fullscreen"></div>
       <div id="ytmDragShield" class="hidden absolute inset-0 z-10"></div>
     </div>
   </div>
@@ -2449,6 +2465,12 @@
     const deskVideoSlot = document.getElementById('deskVideoSlot');
     const deskStageCover = document.getElementById('deskStageCover');
     let deskMediaMode = 'video';
+    const deskSeekWrap = document.getElementById('deskSeekWrap');
+    const deskSeekFill = document.getElementById('deskSeekFill');
+    const deskPrevBtn = document.getElementById('deskPrevBtn');
+    const deskPlayBtn = document.getElementById('deskPlayBtn');
+    const deskNextBtn = document.getElementById('deskNextBtn');
+    const deskTimeLabel = document.getElementById('deskTimeLabel');
 
     let lyricsViewMode = 'stacked'; // 'stacked' | 'orig' | 'romaji' | 'indo'
     const musicModal = document.getElementById('musicModal');
@@ -2475,6 +2497,7 @@
       }
       updateMediaSession();
       if (typeof updateDynamicIslandTrackUI === 'function') updateDynamicIslandTrackUI();
+      if (typeof deskPlayBtn !== 'undefined' && deskPlayBtn) deskPlayBtn.textContent = isPlaying ? 'PAUSE' : 'PLAY';
       if (typeof syncMobilePlayerMeta === 'function') syncMobilePlayerMeta();
       renderPlaylistDrawer();
     }
@@ -2565,6 +2588,15 @@
     }
     const ytmResizeHandle = document.getElementById('ytmResizeHandle');
     const ytmDragShield = document.getElementById('ytmDragShield');
+    const ytmCleanOverlay = document.getElementById('ytmCleanOverlay');
+    if (ytmCleanOverlay) {
+      ytmCleanOverlay.addEventListener('click', () => {
+        if (typeof togglePlay === 'function') togglePlay();
+      });
+      ytmCleanOverlay.addEventListener('dblclick', () => {
+        if (ytmFullBtn) ytmFullBtn.click();
+      });
+    }
     function setYtmCardWidth(px) {
       if (!ytmMiniCard) return;
       const maxW = Math.min(920, Math.floor(window.innerWidth * 0.94));
@@ -2721,6 +2753,8 @@
           if (typeof diCurTime !== 'undefined' && diCurTime) diCurTime.textContent = fmtTime(ytmCurTime);
           if (typeof diDurTime !== 'undefined' && diDurTime) diDurTime.textContent = ytmDurTime > 0 ? fmtTime(ytmDurTime) : '00:00';
         }
+        if (typeof deskSeekFill !== 'undefined' && deskSeekFill) deskSeekFill.style.width = `${pct}%`;
+        if (typeof deskTimeLabel !== 'undefined' && deskTimeLabel) deskTimeLabel.textContent = ytmDurTime > 0 ? `${fmtTime(ytmCurTime)} / ${fmtTime(ytmDurTime)}` : fmtTime(ytmCurTime);
         if (typeof mobSeekFill !== 'undefined' && mobSeekFill) mobSeekFill.style.width = `${pct}%`;
         if (typeof mobCurTime !== 'undefined' && mobCurTime) mobCurTime.textContent = fmtTime(ytmCurTime);
         if (typeof mobDurTime !== 'undefined' && mobDurTime) mobDurTime.textContent = ytmDurTime > 0 ? fmtTime(ytmDurTime) : '0:00';
@@ -2763,8 +2797,11 @@
           playerVars: {
             autoplay: 1,
             playsinline: 1,
-            controls: 1,
-            fs: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            modestbranding: 1,
             rel: 0,
             origin: window.location.origin
           },
@@ -4672,6 +4709,41 @@
     }
     if (deskVideoSlot && typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(() => positionDeskVideoCard()).observe(deskVideoSlot);
+    }
+    if (deskPrevBtn) deskPrevBtn.addEventListener('click', () => stepTrack(-1));
+    if (deskPlayBtn) deskPlayBtn.addEventListener('click', () => togglePlay());
+    if (deskNextBtn) deskNextBtn.addEventListener('click', () => stepTrack(1));
+    if (deskSeekWrap) {
+      let deskSeeking = false;
+      const ratioAt = (x) => {
+        const r = deskSeekWrap.getBoundingClientRect();
+        return r.width ? Math.max(0, Math.min(1, (x - r.left) / r.width)) : 0;
+      };
+      const applyDeskSeek = (ratio, commit) => {
+        const dur = ytmModeActive ? ytmDurTime : (audioEl.duration || 0);
+        if (!dur) return;
+        const sec = ratio * dur;
+        if (deskSeekFill) deskSeekFill.style.width = `${ratio * 100}%`;
+        if (deskTimeLabel) deskTimeLabel.textContent = `${fmtTime(sec)} / ${fmtTime(dur)}`;
+        if (commit) {
+          if (ytmModeActive) { ytmCurTime = sec; sendYtmCmd('seekTo', [sec, true]); }
+          else if (playlist[trackIdx]?.type === 'file') { audioEl.currentTime = sec; }
+        }
+      };
+      deskSeekWrap.addEventListener('pointerdown', (e) => {
+        deskSeeking = true;
+        try { deskSeekWrap.setPointerCapture(e.pointerId); } catch (_) {}
+        applyDeskSeek(ratioAt(e.clientX), false);
+      });
+      deskSeekWrap.addEventListener('pointermove', (e) => { if (deskSeeking) applyDeskSeek(ratioAt(e.clientX), false); });
+      const endDeskSeek = (e) => {
+        if (!deskSeeking) return;
+        deskSeeking = false;
+        try { deskSeekWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+        applyDeskSeek(ratioAt(e.clientX), true);
+      };
+      deskSeekWrap.addEventListener('pointerup', endDeskSeek);
+      deskSeekWrap.addEventListener('pointercancel', endDeskSeek);
     }
     window.addEventListener('resize', syncDesktopVideoDock);
 
