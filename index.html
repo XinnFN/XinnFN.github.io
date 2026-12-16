@@ -2262,8 +2262,10 @@
     function looksLikeRomaji(text) {
       const s = String(text || '').toLowerCase();
       if (!s || hasJapanese(s)) return false;
-      const hits = s.match(/\b(watashi|anata|kimi|boku|ore|kokoro|yume|koi|ai|koto|mono|toki|naka|sore|kore|are|doushiyou|hontou|zutto|kitto|motto|ima|mada|mou|nani|dare|doko|naze|itsumo|desu|masu|janai|nai|shite|kure|kara|made|nado|wa|wo|ga|no|ni|to|mo|yo|ne|ka)\b/g);
-      return hits && hits.length >= 4;
+      const enHits = s.match(/\b(the|and|you|your|with|this|that|from|have|just|little|always|when|what|because|they|them|she|his|her|was|were|are|for|but|not|can|will|would|could|should|don't|i'm|it's|you're)\b/g) || [];
+      if (enHits.length >= 3) return false;
+      const jpHits = s.match(/\b(watashi|anata|kimi|boku|kokoro|yume|koi|koto|mono|toki|naka|sore|kore|doushiyou|hontou|zutto|kitto|motto|nani|dare|doko|naze|itsumo|desu|masu|janai|shite|kure|kara|nado|sorekara|kankyou|sekai|mirai|namida|kanashii|ureshii|arigatou|sayonara|wakaranai|omoide|tsubasa|hikari|shiranai|futatsu|zukume|sameta|nounai)\b/g) || [];
+      return jpHits.length >= 3 && jpHits.length > enHits.length;
     }
 
     function romajiToHiragana(text) {
