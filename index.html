@@ -2248,60 +2248,81 @@
       return '';
     }
 
-    async function fetchLineTranslations(lines, isJp) {
-      const cacheKey = `${isJp ? 'ja' : 'en'}::${lines.join('\n')}`;
+    async function fetchLineTranslations(lines) {
+      const cacheKey = `mix::${lines.join('\n')}`;
       if (lyricsTransCache.has(cacheKey)) return lyricsTransCache.get(cacheKey);
 
-      const results = lines.map(orig => ({
-        orig,
-        romaji: isJp ? toKanaRomaji(orig) : '',
-        indo: ''
-      }));
+      const results = lines.map(orig => {
+        const lineJp = hasJapanese(orig);
+        return {
+          orig,
+          isJp: lineJp,
+          romaji: lineJp ? toKanaRomaji(orig) : '',
+          indo: ''
+        };
+      });
 
-      // Batch lines into chunks (~900 chars) for public translation endpoint
       const chunks = [];
       let cur = [];
       let curLen = 0;
       lines.forEach((line, idx) => {
         const clean = line.trim();
         if (!clean) return;
-        if (curLen + clean.length > 850 && cur.length) {
+        if (curLen + clean.length > 750 && cur.length) {
           chunks.push(cur);
           cur = [];
           curLen = 0;
         }
-        cur.push({ idx, text: clean });
+        cur.push({ idx, text: clean, isJp: results[idx].isJp });
         curLen += clean.length + 1;
       });
       if (cur.length) chunks.push(cur);
 
       for (const chunk of chunks) {
         const joined = chunk.map(c => c.text).join('\n');
+        // 1. Indonesian translation (auto-detects Japanese or English per line)
         try {
-          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${isJp ? 'ja' : 'auto'}&tl=id&dt=t&dt=rm&q=${encodeURIComponent(joined)}`;
+          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q=${encodeURIComponent(joined)}`;
           const res = await fetch(url);
           if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data) && Array.isArray(data[0])) {
               let fullTrans = '';
-              let fullRomaji = '';
               data[0].forEach(seg => {
-                if (Array.isArray(seg)) {
-                  if (typeof seg[0] === 'string') fullTrans += seg[0];
-                  if (typeof seg[3] === 'string') fullRomaji += seg[3];
-                }
+                if (Array.isArray(seg) && typeof seg[0] === 'string') fullTrans += seg[0];
               });
               const transLines = fullTrans.split(/\r?\n/);
-              const romLines = fullRomaji ? fullRomaji.split(/\r?\n/) : [];
               chunk.forEach((item, k) => {
-                if (transLines[k]) results[item.idx].indo = transLines[k].trim();
-                if (isJp && romLines[k] && romLines[k].trim()) {
-                  results[item.idx].romaji = romLines[k].trim();
-                }
+                if (transLines[k] && transLines[k].trim()) results[item.idx].indo = transLines[k].trim();
               });
             }
           }
         } catch (_) {}
+
+        // 2. Full Kanji+Kana Romaji for Japanese lines in this chunk
+        const jpItems = chunk.filter(c => c.isJp);
+        if (jpItems.length) {
+          try {
+            const jpJoined = jpItems.map(c => c.text).join('\n');
+            const rUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=en&dt=rm&q=${encodeURIComponent(jpJoined)}`;
+            const rRes = await fetch(rUrl);
+            if (rRes.ok) {
+              const rData = await rRes.json();
+              if (Array.isArray(rData) && Array.isArray(rData[0])) {
+                let fullRomaji = '';
+                rData[0].forEach(seg => {
+                  if (Array.isArray(seg) && typeof seg[3] === 'string') fullRomaji += seg[3];
+                });
+                const romLines = fullRomaji ? fullRomaji.split(/\r?\n/) : [];
+                jpItems.forEach((item, k) => {
+                  if (romLines[k] && romLines[k].trim()) {
+                    results[item.idx].romaji = romLines[k].trim();
+                  }
+                });
+              }
+            }
+          } catch (_) {}
+        }
       }
 
       lyricsTransCache.set(cacheKey, results);
@@ -2392,19 +2413,23 @@
         lyricsBody.innerHTML = enriched.map((row, i) => {
           const orig = entries[i].text;
           if (!orig.trim()) return `<div class="h-2"></div>`;
+          const lineJp = row.isJp;
           const rom = row.romaji || '';
           const indo = row.indo || '';
           let html = '';
           if (lyricsViewMode === 'orig') {
-            html = `<div class="lrc-main">${escapeHtml(orig)}</div>`;
+            html = `<div class="lrc-main text-sm">${escapeHtml(orig)}</div>`;
           } else if (lyricsViewMode === 'romaji') {
-            html = `<div class="lrc-main">${escapeHtml(rom || orig)}</div>`;
+            html = `<div class="lrc-main text-sm">${escapeHtml(rom || orig)}</div>`;
           } else if (lyricsViewMode === 'indo') {
-            html = `<div class="lrc-main">${escapeHtml(indo || orig)}</div>`;
+            html = `<div class="lrc-main text-sm">${escapeHtml(indo || orig)}</div>`;
           } else {
-            html = `<div class="lrc-main font-medium">${escapeHtml(orig)}</div>`;
-            if (isJp && rom) html += `<div class="text-xs italic accent-text/90 mt-0.5">${escapeHtml(rom)}</div>`;
-            if (indo) html += `<div class="text-xs text-muted mt-0.5">${escapeHtml(indo)}</div>`;
+            html = `<div class="lrc-main text-sm font-medium">${escapeHtml(orig)}</div>`;
+            if (lineJp && rom) html += `<div class="text-xs italic accent-text/90 mt-0.5">${escapeHtml(rom)}</div>`;
+            if (indo) {
+              const indoSize = lineJp ? 'text-[11px]' : 'text-xs';
+              html += `<div class="${indoSize} text-muted mt-0.5">${escapeHtml(indo)}</div>`;
+            }
           }
           if (isSynced) {
             return `<div data-lrc-idx="${i}" data-time="${entries[i].time}" class="lrc-line cursor-pointer text-muted hover:text-[var(--text)] transition-all duration-200 py-1">${html}</div>`;
@@ -2414,13 +2439,16 @@
         if (isSynced) syncLyricsHighlight();
       };
 
-      // Initial immediate render (with kana romaji if JP)
-      const initial = rawTexts.map(orig => ({ orig, romaji: isJp ? toKanaRomaji(orig) : '', indo: '' }));
+      // Initial immediate render (with kana romaji per Japanese line)
+      const initial = rawTexts.map(orig => {
+        const lineJp = hasJapanese(orig);
+        return { orig, isJp: lineJp, romaji: lineJp ? toKanaRomaji(orig) : '', indo: '' };
+      });
       draw(initial);
 
       // Fetch Indonesian translation + full Kanji Romaji in background
       if (lyricsViewMode !== 'orig') {
-        const enriched = await fetchLineTranslations(rawTexts, isJp);
+        const enriched = await fetchLineTranslations(rawTexts);
         if (currentLyricsData === data && !musicModal.classList.contains('hidden')) {
           draw(enriched);
         }
@@ -2742,7 +2770,7 @@
       en: {
         btn: 'ID',
         kicker: '00 / INDEPENDENT BUILDER',
-        bio: "I build desktop apps, custom game launchers, motion tools, and Python utilities. Most of my main builds live in private repos—this is the interactive index.",
+        bio: "I'm XinnFN, a desktop app developer/creator building custom game launchers, motion & video tools, and Python, Rust, and JS utilities. Most main projects live in private repos—still learning.",
         openIdx: 'OPEN INDEX ->',
         saveCard: 'SAVE CARD (PNG)',
         lblAge: 'Age / Born',
@@ -2763,7 +2791,7 @@
       id: {
         btn: 'EN',
         kicker: '00 / PENGEMBANG INDEPENDEN',
-        bio: 'Saya membangun aplikasi desktop, launcher game kustom, alat motion & video, dan utilitas Python. Sebagian besar proyek utama ada di repo private—halaman ini adalah indeks interaktifnya.',
+        bio: 'Aku XinnFN app desktop developer/creator, launcher game kustom, tools motion & video, sampai utilitas Python, Rust, JS. Kebanyakan project utamanya ada di repo private. Masih Pemula Jirs',
         openIdx: 'BUKA INDEKS ->',
         saveCard: 'SIMPAN KARTU (PNG)',
         lblAge: 'Umur / Lahir',
