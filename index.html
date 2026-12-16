@@ -68,7 +68,8 @@
     html[data-theme="chrome"] header,
     html[data-theme="chrome"] #audioDock,
     html[data-theme="chrome"] #audioPill,
-    html[data-theme="chrome"] #modalCard {
+    html[data-theme="chrome"] #modalCard,
+    html[data-theme="chrome"] #musicModalCard {
       background: linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(148,163,184,0.04) 48%, rgba(255,255,255,0.11) 100%) !important;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 12px 32px rgba(0,0,0,0.5);
       backdrop-filter: blur(18px);
@@ -235,7 +236,8 @@
     html[data-theme="glass"] #ctxMenu,
     html[data-theme="glass"] #modalCard,
     html[data-theme="glass"] #cmdCard,
-    html[data-theme="glass"] #shortcutsCard {
+    html[data-theme="glass"] #shortcutsCard,
+    html[data-theme="glass"] #musicModalCard {
       border-radius: 20px;
       background: linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.09) 100%) !important;
       border: 1px solid rgba(255,255,255,0.25);
@@ -245,6 +247,22 @@
     }
     html[data-theme="glass"] #audioPill {
       border-radius: 9999px;
+    }
+    html[data-theme="glass"] #musicModal {
+      background-color: rgba(5, 8, 17, 0.42) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    html[data-theme="glass"] #musicModalCard {
+      border-radius: 26px !important;
+      background: linear-gradient(145deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.06) 45%, rgba(255,255,255,0.13) 100%) !important;
+      border: 1px solid rgba(255,255,255,0.34) !important;
+      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.12), 0 28px 64px rgba(0,0,0,0.55) !important;
+      backdrop-filter: blur(36px) saturate(210%) brightness(1.08) !important;
+      -webkit-backdrop-filter: blur(36px) saturate(210%) brightness(1.08) !important;
+    }
+    html[data-theme="glass"] #musicModalCard .modal-track-btn {
+      border-radius: 14px;
     }
     html[data-theme="glass"] .manga-frame,
     html[data-theme="glass"] #stageImageWrap,
@@ -2241,6 +2259,20 @@
       return /[\u3040-\u30ff\u4e00-\u9faf]/.test(String(text || ''));
     }
 
+    function looksLikeRomaji(text) {
+      const s = String(text || '').toLowerCase();
+      if (!s || hasJapanese(s)) return false;
+      const hits = s.match(/\b(watashi|anata|kimi|boku|ore|kokoro|yume|koi|ai|koto|mono|toki|naka|sore|kore|are|doushiyou|hontou|zutto|kitto|motto|ima|mada|mou|nani|dare|doko|naze|itsumo|desu|masu|janai|nai|shite|kure|kara|made|nado|wa|wo|ga|no|ni|to|mo|yo|ne|ka)\b/g);
+      return hits && hits.length >= 4;
+    }
+
+    function romajiToHiragana(text) {
+      if (window.wanakana && typeof window.wanakana.toHiragana === 'function') {
+        try { return window.wanakana.toHiragana(text); } catch (_) {}
+      }
+      return text;
+    }
+
     function toKanaRomaji(text) {
       if (window.wanakana && typeof window.wanakana.toRomaji === 'function') {
         try { return window.wanakana.toRomaji(text); } catch (_) {}
@@ -2316,7 +2348,8 @@
         }));
       }
 
-      // 2. Non-Japanese lines: fast chunked translation
+      // 2. Non-Japanese lines (English or Romaji)
+      const isRomajiSong = looksLikeRomaji(lines.join(' '));
       const otherChunks = [];
       let cur = [];
       let curLen = 0;
@@ -2328,7 +2361,7 @@
           cur = [];
           curLen = 0;
         }
-        cur.push({ idx, text: clean });
+        cur.push({ idx, text: isRomajiSong ? romajiToHiragana(clean) : clean, orig: clean });
         curLen += clean.length + 1;
       });
       if (cur.length) otherChunks.push(cur);
@@ -2336,7 +2369,8 @@
       for (const chunk of otherChunks) {
         const joined = chunk.map(c => c.text).join('\n');
         try {
-          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q=${encodeURIComponent(joined)}`;
+          const sl = isRomajiSong ? 'ja' : 'auto';
+          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=id&dt=t&q=${encodeURIComponent(joined)}`;
           const res = await fetch(url);
           if (res.ok) {
             const data = await res.json();
@@ -2347,7 +2381,10 @@
               });
               const transLines = fullTrans.split(/\r?\n/);
               chunk.forEach((item, k) => {
-                if (transLines[k] && transLines[k].trim()) results[item.idx].indo = transLines[k].trim();
+                const tr = transLines[k] ? transLines[k].trim() : '';
+                if (tr && tr.toLowerCase() !== item.orig.toLowerCase()) {
+                  results[item.idx].indo = tr;
+                }
               });
             }
           }
