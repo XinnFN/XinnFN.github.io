@@ -559,6 +559,9 @@
             <button id="exportCardBtn" type="button" class="px-5 py-3 border hairline hover:border-[#ff4d2e] active:scale-95 transition-all">
               <span id="saveCardLabel">SAVE CARD (PNG)</span>
             </button>
+            <button id="heroLyricsBtn" type="button" class="px-5 py-3 border hairline hover:border-[#ff4d2e] active:scale-95 transition-all">
+              PLAYLIST &amp; LYRICS
+            </button>
           </div>
 
           <div class="mt-10 pt-6 border-t hairline grid grid-cols-2 sm:grid-cols-4 gap-4 mono text-[11px]">
@@ -794,7 +797,7 @@
   </div>
 
   <!-- Mini Audio Dock -->
-  <div id="audioDock" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-[380px] z-40 border hairline shadow-2xl backdrop-blur-md transition-all duration-300" style="background-color: color-mix(in srgb, var(--bg) 92%, transparent);">
+  <div id="audioDock" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-[440px] z-40 border hairline shadow-2xl backdrop-blur-md transition-all duration-300" style="background-color: color-mix(in srgb, var(--bg) 92%, transparent);">
     <div id="seekWrap" class="relative h-1.5 w-full cursor-pointer group" style="background-color: var(--surface);" title="Seek">
       <div id="seekFill" class="h-full accent-bg transition-all duration-100" style="width: 0%;"></div>
     </div>
@@ -824,7 +827,7 @@
       </div>
       <div id="playlistItemsWrap" class="max-h-40 overflow-y-auto divide-y hairline"></div>
     </div>
-    <div class="px-3.5 py-1.5 border-t hairline flex items-center justify-between gap-2 mono text-[10px] text-muted">
+    <div class="px-3.5 py-1.5 border-t hairline flex flex-wrap items-center justify-between gap-2 mono text-[10px] text-muted">
       <div class="flex items-center gap-2">
         <button id="loopModeBtn" type="button" class="hover:text-[#ff4d2e] transition-colors">LOOP: ALL</button>
         <button id="shuffleBtn" type="button" class="hover:text-[#ff4d2e] transition-colors">SHUF: OFF</button>
@@ -2100,8 +2103,46 @@
         playlist.push(...parsed, synthTrack);
         trackIdx = 0;
         updateAudioUI();
+        if (!isPlaying) attemptAutoStart();
       } catch (_) {}
     })();
+
+    let autoStartArmed = false;
+    function armFirstInteractionAudio() {
+      if (autoStartArmed) return;
+      autoStartArmed = true;
+      const unlock = () => {
+        document.removeEventListener('pointerdown', unlock);
+        document.removeEventListener('keydown', unlock);
+        if (!isPlaying) playCurrentTrack();
+      };
+      document.addEventListener('pointerdown', unlock, { once: true });
+      document.addEventListener('keydown', unlock, { once: true });
+    }
+
+    function attemptAutoStart() {
+      if (isPlaying) return;
+      const t = playlist[trackIdx] || playlist[0];
+      if (!t || t.type !== 'file') return;
+      isPlaying = true;
+      stopSynth();
+      let resolvedUrl = t.url;
+      try { resolvedUrl = new URL(t.url, window.location.href).href; } catch (_) {}
+      if (audioEl.src !== resolvedUrl) audioEl.src = resolvedUrl;
+      audioEl.muted = isMuted;
+      audioEl.loop = (loopMode === 'one');
+      updateAudioUI();
+      const p = audioEl.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          playFailStreak = 0;
+        }).catch(() => {
+          isPlaying = false;
+          updateAudioUI();
+          armFirstInteractionAudio();
+        });
+      }
+    }
 
     audioEl.addEventListener('timeupdate', () => {
       if (playlist[trackIdx].type !== 'file') return;
@@ -2394,6 +2435,8 @@
     }
 
     openLyricsBtn.addEventListener('click', openMusicModal);
+    const heroLyricsBtn = document.getElementById('heroLyricsBtn');
+    if (heroLyricsBtn) heroLyricsBtn.addEventListener('click', openMusicModal);
     closeMusicModalBtn.addEventListener('click', closeMusicModal);
     musicModal.addEventListener('click', (e) => {
       if (e.target === musicModal) closeMusicModal();
