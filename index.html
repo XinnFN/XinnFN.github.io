@@ -648,8 +648,11 @@
       transition: max-height 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), margin-top 0.35s ease, padding-top 0.35s ease, border-color 0.3s ease;
       pointer-events: none;
     }
+    #dynamicIsland.is-seeking {
+      transform: none !important;
+    }
     #dynamicIsland.is-expanded #diExpanded {
-      max-height: 220px;
+      max-height: 250px;
       opacity: 1;
       margin-top: 0.625rem;
       padding-top: 0.625rem;
@@ -766,8 +769,18 @@
           <span id="diArtist" class="truncate">XinnFN</span>
           <button id="diOpenModalBtn" type="button" class="px-2 py-0.5 rounded-full border border-white/20 hover:border-white/60 text-white shrink-0">FULL LYRICS -&gt;</button>
         </div>
-        <div class="h-1 w-full rounded-full bg-white/15 overflow-hidden">
-          <div id="diProgress" class="h-full accent-bg transition-all duration-150" style="width: 0%;"></div>
+        <div class="space-y-1">
+          <div id="diSeekWrap" class="group relative py-1.5 -my-1.5 cursor-pointer touch-none" role="slider" aria-label="Seek track progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div class="h-1.5 group-hover:h-2 w-full rounded-full bg-white/15 overflow-visible relative transition-[height] duration-150">
+              <div id="diProgress" class="h-full rounded-full accent-bg relative transition-[width] duration-75" style="width: 0%;">
+                <span id="diSeekThumb" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-2.5 h-2.5 rounded-full bg-white shadow opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none"></span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mono text-[10px] text-white/60 tabular-nums">
+            <span id="diCurTime">00:00</span>
+            <span id="diDurTime">00:00</span>
+          </div>
         </div>
         <div id="diLyricBox" class="py-1 space-y-0.5 min-h-[42px]">
           <div id="diLrcOrig" class="text-xs font-medium text-white leading-snug">Menunggu lirik...</div>
@@ -1101,19 +1114,57 @@
         <button id="closeMusicModalBtn" type="button" class="px-2.5 py-1 border hairline text-muted hover:border-[#ff4d2e] active:scale-95 transition-all">esc</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-12 flex-1 min-h-0 overflow-hidden">
-        <!-- Left: Playlist -->
-        <div class="md:col-span-5 border-b md:border-b-0 md:border-r hairline flex flex-col min-h-[220px] max-h-[38vh] md:max-h-none overflow-hidden">
-          <div class="p-3 border-b hairline space-y-2 shrink-0">
-            <input id="modalPlaylistSearch" type="text" placeholder="cari judul atau artis..." class="w-full px-3 py-1.5 border hairline bg-transparent mono text-xs focus:outline-none focus:border-[#ff4d2e]" />
-            <div class="flex flex-wrap items-center gap-1.5 mono text-[10px]">
-              <button id="modalPlayBtn" type="button" class="px-2.5 py-1 accent-bg text-white font-medium hover:opacity-90">PLAY</button>
-              <button id="modalPrevBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">&lt;</button>
-              <button id="modalNextBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">&gt;</button>
-              <button id="modalShufBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">SHUF: OFF</button>
-              <button id="modalLoopBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">LOOP: ALL</button>
+        <!-- Left: Playlist & Metrolist-style YT Music Search -->
+        <div class="md:col-span-5 border-b md:border-b-0 md:border-r hairline flex flex-col min-h-[240px] max-h-[42vh] md:max-h-none overflow-hidden">
+          <div class="px-3 pt-2.5 pb-2 border-b hairline flex items-center justify-between gap-2 mono text-[10px] shrink-0">
+            <div class="flex items-center gap-1.5">
+              <button id="tabPlaylistBtn" type="button" class="px-2.5 py-1 border hairline accent-bg text-white font-medium">PLAYLIST</button>
+              <button id="tabYtmBtn" type="button" class="px-2.5 py-1 border hairline text-muted hover:border-[#ff4d2e]">YT MUSIC</button>
+            </div>
+            <button id="ytmWorkerToggleBtn" type="button" class="hidden px-2 py-1 border hairline text-muted hover:border-[#ff4d2e]" title="Atur Cloudflare Worker URL">WORKER</button>
+          </div>
+
+          <!-- Playlist Panel -->
+          <div id="modalPlaylistPanel" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="p-3 border-b hairline space-y-2 shrink-0">
+              <input id="modalPlaylistSearch" type="text" placeholder="cari judul atau artis..." class="w-full px-3 py-1.5 border hairline bg-transparent mono text-xs focus:outline-none focus:border-[#ff4d2e]" />
+              <div class="flex flex-wrap items-center gap-1.5 mono text-[10px]">
+                <button id="modalPlayBtn" type="button" class="px-2.5 py-1 accent-bg text-white font-medium hover:opacity-90">PLAY</button>
+                <button id="modalPrevBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">&lt;</button>
+                <button id="modalNextBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">&gt;</button>
+                <button id="modalShufBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">SHUF: OFF</button>
+                <button id="modalLoopBtn" type="button" class="px-2 py-1 border hairline hover:border-[#ff4d2e]">LOOP: ALL</button>
+              </div>
+            </div>
+            <div id="modalPlaylistItems" class="flex-1 overflow-y-auto divide-y hairline"></div>
+          </div>
+
+          <!-- YT Music Search Panel (Metrolist Base) -->
+          <div id="modalYtmPanel" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div id="ytmWorkerBar" class="hidden px-3 py-2 border-b hairline space-y-1.5 shrink-0" style="background-color: var(--surface);">
+              <div class="mono text-[10px] text-muted">Tempel URL Cloudflare Worker (metrolist-worker.js) atau kosongkan untuk fallback publik:</div>
+              <div class="flex items-center gap-1.5 mono text-[11px]">
+                <input id="ytmWorkerInput" type="url" placeholder="https://ytm-worker.kamu.workers.dev" class="flex-1 min-w-0 px-2.5 py-1 border hairline bg-transparent focus:outline-none focus:border-[#ff4d2e]" />
+                <button id="ytmWorkerSaveBtn" type="button" class="px-2.5 py-1 accent-bg text-white font-medium shrink-0">SAVE</button>
+              </div>
+            </div>
+            <div class="p-3 border-b hairline space-y-2 shrink-0">
+              <div class="flex items-center gap-1.5">
+                <input id="ytmSearchInput" type="text" placeholder="cari lagu / artis di YouTube Music..." class="flex-1 min-w-0 px-3 py-1.5 border hairline bg-transparent mono text-xs focus:outline-none focus:border-[#ff4d2e]" />
+                <button id="ytmSearchBtn" type="button" class="px-3 py-1.5 accent-bg text-white mono text-[10px] font-medium hover:opacity-90 shrink-0">CARI</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 mono text-[10px]">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-ytm-filter="songs" class="ytm-filter-btn px-2 py-0.5 border hairline accent-bg text-white font-medium">SONGS</button>
+                  <button type="button" data-ytm-filter="videos" class="ytm-filter-btn px-2 py-0.5 border hairline text-muted hover:border-[#ff4d2e]">VIDEOS</button>
+                </div>
+                <span id="ytmStatus" class="text-muted truncate">READY // INNERTUBE</span>
+              </div>
+            </div>
+            <div id="ytmResults" class="flex-1 overflow-y-auto divide-y hairline">
+              <div class="p-4 mono text-xs text-muted leading-relaxed">Ketik judul lagu atau nama artis lalu tekan Enter / CARI untuk mencari katalog YouTube Music ala Metrolist.</div>
             </div>
           </div>
-          <div id="modalPlaylistItems" class="flex-1 overflow-y-auto divide-y hairline"></div>
         </div>
         <!-- Right: Lyrics -->
         <div class="md:col-span-7 flex flex-col min-h-0 overflow-hidden">
@@ -2218,12 +2269,132 @@
 
     let playFailStreak = 0;
     let playSeq = 0;
+    const ytmIframeHost = document.getElementById('ytmIframeHost');
+    let ytmIframeEl = null;
+    let ytmModeActive = false;
+    let ytmCurTime = 0;
+    let ytmDurTime = 0;
+    let ytmTickTimer = null;
 
-    function playCurrentTrack() {
+    function stopYtmEmbed() {
+      ytmModeActive = false;
+      clearInterval(ytmTickTimer);
+      ytmTickTimer = null;
+      if (ytmIframeHost) ytmIframeHost.innerHTML = '';
+      ytmIframeEl = null;
+    }
+
+    function sendYtmCmd(func, args = []) {
+      if (!ytmIframeEl || !ytmIframeEl.contentWindow) return;
+      try {
+        ytmIframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+      } catch (_) {}
+    }
+
+    function startYtmEmbed(t) {
+      stopSynth();
+      audioEl.pause();
+      stopYtmEmbed();
+      ytmModeActive = true;
+      ytmCurTime = 0;
+      ytmDurTime = t.durationSec || 0;
+      if (!ytmIframeHost) return;
+      const iframe = document.createElement('iframe');
+      iframe.width = '1';
+      iframe.height = '1';
+      iframe.allow = 'autoplay; encrypted-media';
+      iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(t.videoId)}?enablejsapi=1&autoplay=1&playsinline=1&controls=0&rel=0`;
+      ytmIframeHost.appendChild(iframe);
+      ytmIframeEl = iframe;
+      iframe.addEventListener('load', () => {
+        try {
+          iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*');
+          sendYtmCmd('setVolume', [Math.round((isMuted ? 0 : volumeLevel) * 100)]);
+        } catch (_) {}
+      });
+      ytmTickTimer = setInterval(() => {
+        if (!ytmModeActive || !isPlaying) return;
+        ytmCurTime += 0.5;
+        if (ytmDurTime > 0 && ytmCurTime >= ytmDurTime) {
+          if (loopMode === 'one') {
+            ytmCurTime = 0;
+            sendYtmCmd('seekTo', [0, true]);
+          } else {
+            stepTrack(1);
+            return;
+          }
+        }
+        const pct = ytmDurTime > 0 ? Math.min(100, (ytmCurTime / ytmDurTime) * 100) : 0;
+        seekFillEl.style.width = `${pct}%`;
+        trackTimeEl.textContent = ytmDurTime > 0 ? `${fmtTime(ytmCurTime)}/${fmtTime(ytmDurTime)}` : fmtTime(ytmCurTime);
+        if (typeof diIsSeeking !== 'undefined' && !diIsSeeking) {
+          if (typeof diProgress !== 'undefined' && diProgress) diProgress.style.width = `${pct}%`;
+          if (typeof diCurTime !== 'undefined' && diCurTime) diCurTime.textContent = fmtTime(ytmCurTime);
+          if (typeof diDurTime !== 'undefined' && diDurTime) diDurTime.textContent = ytmDurTime > 0 ? fmtTime(ytmDurTime) : '00:00';
+        }
+        if (typeof syncLyricsHighlight === 'function') syncLyricsHighlight();
+        if (typeof updateDynamicIslandLyric === 'function') updateDynamicIslandLyric(ytmCurTime);
+      }, 500);
+    }
+
+    window.addEventListener('message', (e) => {
+      if (!ytmModeActive || !e.origin || !e.origin.includes('youtube.com')) return;
+      try {
+        const msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        if (msg?.event === 'infoDelivery' && msg.info) {
+          if (typeof msg.info.currentTime === 'number') ytmCurTime = msg.info.currentTime;
+          if (typeof msg.info.duration === 'number' && msg.info.duration > 0) ytmDurTime = msg.info.duration;
+          if (msg.info.playerState === 0 && isPlaying) {
+            if (loopMode === 'one') {
+              ytmCurTime = 0;
+              sendYtmCmd('seekTo', [0, true]);
+              sendYtmCmd('playVideo');
+            } else {
+              stepTrack(1);
+            }
+          }
+        }
+      } catch (_) {}
+    });
+
+    async function resolveYtmAudioUrl(videoId) {
+      let workerBase = '';
+      try { workerBase = (localStorage.getItem('xinnfn_ytm_worker') || '').trim().replace(/\/$/, ''); } catch (_) {}
+      if (workerBase) {
+        try {
+          const r = await fetch(`${workerBase}/stream?id=${encodeURIComponent(videoId)}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d?.audioUrl) return d.audioUrl;
+          }
+        } catch (_) {}
+      }
+      const pipedHosts = [
+        'https://pipedapi.kavin.rocks',
+        'https://pipedapi.tokhmi.xyz',
+        'https://pipedapi.adminforge.de'
+      ];
+      for (const host of pipedHosts) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 3500);
+          const r = await fetch(`${host}/streams/${encodeURIComponent(videoId)}`, { signal: ctrl.signal });
+          clearTimeout(tid);
+          if (!r.ok) continue;
+          const d = await r.json();
+          const streams = (d.audioStreams || []).filter((x) => x.url).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+          const best = streams.find((x) => String(x.mimeType || '').includes('audio/mp4')) || streams[0];
+          if (best?.url) return best.url;
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function playCurrentTrack() {
       const reqId = ++playSeq;
       const t = playlist[trackIdx] || playlist[0];
       const prevTrackKey = playCurrentTrack._lastKey;
-      const curTrackKey = t ? (t.url || t.title) : '';
+      const curTrackKey = t ? (t.url || t.videoId || t.title) : '';
       if (prevTrackKey !== curTrackKey) {
         playCurrentTrack._lastKey = curTrackKey;
         if (typeof syncDynamicIslandForTrack === 'function') syncDynamicIslandForTrack();
@@ -2231,12 +2402,42 @@
       isPlaying = true;
       if (t.type === 'synth') {
         playFailStreak = 0;
+        stopYtmEmbed();
         audioEl.pause();
         seekFillEl.style.width = '0%';
         trackTimeEl.textContent = 'SYNTH';
         startSynth();
+      } else if (t.type === 'ytm') {
+        stopSynth();
+        trackTimeEl.textContent = 'YTM...';
+        updateAudioUI();
+        if (t.streamUrl) {
+          stopYtmEmbed();
+          audioEl.src = t.streamUrl;
+          audioEl.muted = isMuted;
+          audioEl.loop = (loopMode === 'one');
+          audioEl.play().catch(() => {
+            if (reqId === playSeq && isPlaying) startYtmEmbed(t);
+          });
+        } else {
+          const resolvedStream = await resolveYtmAudioUrl(t.videoId);
+          if (reqId !== playSeq || !isPlaying) return;
+          if (resolvedStream) {
+            t.streamUrl = resolvedStream;
+            stopYtmEmbed();
+            audioEl.src = resolvedStream;
+            audioEl.muted = isMuted;
+            audioEl.loop = (loopMode === 'one');
+            audioEl.play().catch(() => {
+              if (reqId === playSeq && isPlaying) startYtmEmbed(t);
+            });
+          } else {
+            startYtmEmbed(t);
+          }
+        }
       } else {
         stopSynth();
+        stopYtmEmbed();
         let resolvedUrl = t.url;
         try { resolvedUrl = new URL(t.url, window.location.href).href; } catch (_) {}
         if (audioEl.src !== resolvedUrl) {
@@ -2280,17 +2481,26 @@
       isPlaying = false;
       stopSynth();
       audioEl.pause();
+      if (ytmModeActive) sendYtmCmd('pauseVideo');
       updateAudioUI();
     }
 
     function togglePlay() {
-      if (isPlaying) pauseAllAudio();
-      else playCurrentTrack();
+      if (isPlaying) {
+        pauseAllAudio();
+      } else if (ytmModeActive && playlist[trackIdx]?.type === 'ytm') {
+        isPlaying = true;
+        sendYtmCmd('playVideo');
+        updateAudioUI();
+      } else {
+        playCurrentTrack();
+      }
     }
 
     function toggleMute() {
       isMuted = !isMuted;
       audioEl.muted = isMuted;
+      if (ytmModeActive) sendYtmCmd('setVolume', [Math.round((isMuted ? 0 : volumeLevel) * 100)]);
       if (masterGain && audioCtx) {
         masterGain.gain.setTargetAtTime(isMuted ? 0 : (volumeLevel * 0.2), audioCtx.currentTime, 0.05);
       }
@@ -2510,8 +2720,13 @@
     const diPlayBtn = document.getElementById('diPlayBtn');
     const diNextBtn = document.getElementById('diNextBtn');
     const diOpenModalBtn = document.getElementById('diOpenModalBtn');
+    const diSeekWrap = document.getElementById('diSeekWrap');
     const diProgress = document.getElementById('diProgress');
+    const diSeekThumb = document.getElementById('diSeekThumb');
+    const diCurTime = document.getElementById('diCurTime');
+    const diDurTime = document.getElementById('diDurTime');
     const diLrcOrig = document.getElementById('diLrcOrig');
+    let diIsSeeking = false;
     const diLrcRom = document.getElementById('diLrcRom');
     const diLrcIndo = document.getElementById('diLrcIndo');
 
@@ -2836,6 +3051,19 @@
         diLrcOrig.textContent = 'Instrumental synth loop';
         diLrcRom.classList.add('hidden');
         diLrcIndo.classList.add('hidden');
+        if (diProgress) diProgress.style.width = '0%';
+        if (diCurTime) diCurTime.textContent = '00:00';
+        if (diDurTime) diDurTime.textContent = '∞';
+        if (diSeekWrap) {
+          diSeekWrap.classList.add('opacity-50', 'cursor-default');
+          diSeekWrap.setAttribute('aria-valuenow', '0');
+        }
+      } else {
+        const dur = (audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0) ? audioEl.duration : 0;
+        const cur = (audioEl && Number.isFinite(audioEl.currentTime)) ? audioEl.currentTime : 0;
+        if (diCurTime) diCurTime.textContent = fmtTime(cur);
+        if (diDurTime) diDurTime.textContent = dur > 0 ? fmtTime(dur) : '00:00';
+        if (diSeekWrap) diSeekWrap.classList.remove('opacity-50', 'cursor-default');
       }
     }
 
@@ -2985,9 +3213,82 @@
         });
       }
       dynamicIsland.addEventListener('click', (e) => {
-        if (e.target.closest('button')) return;
+        if (e.target.closest('button') || e.target.closest('#diSeekWrap')) return;
         dynamicIsland.classList.toggle('is-expanded');
       });
+      if (diSeekWrap) {
+        const getSeekRatio = (clientX) => {
+          const rect = diSeekWrap.getBoundingClientRect();
+          if (!rect.width) return 0;
+          return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        };
+        const getActiveDur = () => ytmModeActive ? ytmDurTime : (audioEl.duration || 0);
+        const getActiveCur = () => ytmModeActive ? ytmCurTime : (audioEl.currentTime || 0);
+        const canSeekTrack = () => {
+          const tp = playlist[trackIdx]?.type;
+          const dur = getActiveDur();
+          return (tp === 'file' || tp === 'ytm') && Number.isFinite(dur) && dur > 0;
+        };
+        const previewSeek = (ratio) => {
+          const dur = getActiveDur();
+          if (!canSeekTrack()) return;
+          const pct = (ratio * 100).toFixed(2);
+          if (diProgress) diProgress.style.width = `${pct}%`;
+          if (diCurTime) diCurTime.textContent = fmtTime(ratio * dur);
+          diSeekWrap.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+        };
+        const commitSeek = (ratio) => {
+          const dur = getActiveDur();
+          if (!canSeekTrack()) return;
+          const target = ratio * dur;
+          if (ytmModeActive) {
+            ytmCurTime = target;
+            sendYtmCmd('seekTo', [target, true]);
+          } else {
+            audioEl.currentTime = target;
+          }
+          if (diProgress) diProgress.style.width = `${(ratio * 100).toFixed(2)}%`;
+          if (diCurTime) diCurTime.textContent = fmtTime(target);
+          if (diDurTime) diDurTime.textContent = fmtTime(dur);
+          diSeekWrap.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+          syncLyricsHighlight();
+          updateDynamicIslandLyric(target);
+          if (typeof updateMediaSessionPosition === 'function') updateMediaSessionPosition();
+        };
+        diSeekWrap.addEventListener('pointerdown', (e) => {
+          if (!canSeekTrack()) return;
+          e.stopPropagation();
+          diIsSeeking = true;
+          dynamicIsland.classList.add('is-seeking');
+          if (diSeekThumb) diSeekThumb.classList.remove('opacity-0');
+          try { diSeekWrap.setPointerCapture(e.pointerId); } catch (_) {}
+          previewSeek(getSeekRatio(e.clientX));
+        });
+        diSeekWrap.addEventListener('pointermove', (e) => {
+          if (!diIsSeeking) return;
+          previewSeek(getSeekRatio(e.clientX));
+        });
+        const endSeek = (e) => {
+          if (!diIsSeeking) return;
+          diIsSeeking = false;
+          dynamicIsland.classList.remove('is-seeking');
+          if (diSeekThumb) diSeekThumb.classList.add('opacity-0');
+          try { diSeekWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+          commitSeek(getSeekRatio(e.clientX));
+        };
+        diSeekWrap.addEventListener('pointerup', endSeek);
+        diSeekWrap.addEventListener('pointercancel', endSeek);
+        diSeekWrap.addEventListener('keydown', (e) => {
+          const dur = getActiveDur();
+          if (!canSeekTrack()) return;
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            const delta = e.key === 'ArrowRight' ? 5 : -5;
+            const next = Math.max(0, Math.min(dur, getActiveCur() + delta));
+            commitSeek(next / dur);
+          }
+        });
+      }
       diPlayBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         togglePlay();
@@ -3004,7 +3305,7 @@
 
     function syncLyricsHighlight() {
       if (!activeSyncedLines.length || musicModal.classList.contains('hidden')) return;
-      const cur = audioEl.currentTime || 0;
+      const cur = ytmModeActive ? ytmCurTime : (audioEl.currentTime || 0);
       let idx = -1;
       for (let i = 0; i < activeSyncedLines.length; i++) {
         if (cur >= activeSyncedLines[i].time) idx = i;
@@ -3194,6 +3495,211 @@
       renderMusicModal();
       loadLyricsForCurrentTrack();
     });
+
+    // --- Metrolist-style YT Music Search ---
+    const tabPlaylistBtn = document.getElementById('tabPlaylistBtn');
+    const tabYtmBtn = document.getElementById('tabYtmBtn');
+    const modalPlaylistPanel = document.getElementById('modalPlaylistPanel');
+    const modalYtmPanel = document.getElementById('modalYtmPanel');
+    const ytmWorkerToggleBtn = document.getElementById('ytmWorkerToggleBtn');
+    const ytmWorkerBar = document.getElementById('ytmWorkerBar');
+    const ytmWorkerInput = document.getElementById('ytmWorkerInput');
+    const ytmWorkerSaveBtn = document.getElementById('ytmWorkerSaveBtn');
+    const ytmSearchInput = document.getElementById('ytmSearchInput');
+    const ytmSearchBtn = document.getElementById('ytmSearchBtn');
+    const ytmStatus = document.getElementById('ytmStatus');
+    const ytmResults = document.getElementById('ytmResults');
+    let ytmFilter = 'songs';
+    let ytmLastItems = [];
+
+    try {
+      const savedW = localStorage.getItem('xinnfn_ytm_worker') || '';
+      if (ytmWorkerInput && savedW) ytmWorkerInput.value = savedW;
+    } catch (_) {}
+
+    function switchMusicLeftTab(tab) {
+      const isYtm = tab === 'ytm';
+      modalPlaylistPanel.classList.toggle('hidden', isYtm);
+      modalYtmPanel.classList.toggle('hidden', !isYtm);
+      ytmWorkerToggleBtn.classList.toggle('hidden', !isYtm);
+      tabPlaylistBtn.className = isYtm
+        ? 'px-2.5 py-1 border hairline text-muted hover:border-[#ff4d2e]'
+        : 'px-2.5 py-1 border hairline accent-bg text-white font-medium';
+      tabYtmBtn.className = isYtm
+        ? 'px-2.5 py-1 border hairline accent-bg text-white font-medium'
+        : 'px-2.5 py-1 border hairline text-muted hover:border-[#ff4d2e]';
+      if (isYtm && ytmSearchInput) setTimeout(() => ytmSearchInput.focus(), 40);
+    }
+
+    if (tabPlaylistBtn) tabPlaylistBtn.addEventListener('click', () => switchMusicLeftTab('playlist'));
+    if (tabYtmBtn) tabYtmBtn.addEventListener('click', () => switchMusicLeftTab('ytm'));
+    if (ytmWorkerToggleBtn) {
+      ytmWorkerToggleBtn.addEventListener('click', () => ytmWorkerBar.classList.toggle('hidden'));
+    }
+    if (ytmWorkerSaveBtn) {
+      ytmWorkerSaveBtn.addEventListener('click', () => {
+        const val = (ytmWorkerInput.value || '').trim().replace(/\/$/, '');
+        try {
+          if (val) localStorage.setItem('xinnfn_ytm_worker', val);
+          else localStorage.removeItem('xinnfn_ytm_worker');
+        } catch (_) {}
+        ytmWorkerBar.classList.add('hidden');
+        showToast(val ? 'WORKER URL DISIMPAN' : 'WORKER DIHAPUS (FALLBACK PUBLIK)');
+      });
+    }
+
+    document.querySelectorAll('.ytm-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ytmFilter = btn.dataset.ytmFilter || 'songs';
+        document.querySelectorAll('.ytm-filter-btn').forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? 'ytm-filter-btn px-2 py-0.5 border hairline accent-bg text-white font-medium'
+            : 'ytm-filter-btn px-2 py-0.5 border hairline text-muted hover:border-[#ff4d2e]';
+        });
+        if ((ytmSearchInput?.value || '').trim()) runYtmSearch();
+      });
+    });
+
+    function addOrPlayYtmItem(item, autoPlay) {
+      const existingIdx = playlist.findIndex((x) => x.type === 'ytm' && x.videoId === item.videoId);
+      let targetIdx = existingIdx;
+      if (targetIdx === -1) {
+        const num = String(playlist.length + 1).padStart(2, '0');
+        playlist.push({
+          title: `${num} · ${item.artist} — ${item.title}`,
+          rawTitle: item.title,
+          artist: item.artist,
+          videoId: item.videoId,
+          durationSec: item.durationSec || 0,
+          thumbnail: item.thumbnail || '',
+          type: 'ytm',
+          url: `ytm:${item.videoId}`
+        });
+        targetIdx = playlist.length - 1;
+        renderPlaylistDrawer();
+      }
+      if (autoPlay) {
+        trackIdx = targetIdx;
+        playCurrentTrack();
+        renderMusicModal();
+        loadLyricsForCurrentTrack();
+      } else {
+        updateAudioUI();
+        renderMusicModal();
+        showToast(`DITAMBAHKAN: ${item.title}`);
+      }
+    }
+
+    function renderYtmResults(items) {
+      ytmLastItems = items || [];
+      if (!ytmLastItems.length) {
+        ytmResults.innerHTML = `<div class="p-4 mono text-xs text-muted">Tidak ada hasil ditemukan di YouTube Music.</div>`;
+        return;
+      }
+      ytmResults.innerHTML = ytmLastItems.map((it, idx) => `
+        <div class="px-3 py-2.5 flex items-center gap-2.5 hover:bg-white/5 transition-colors">
+          <img src="${escHtml(it.thumbnail || '')}" alt="" class="w-10 h-10 object-cover border hairline shrink-0 bg-black/40" loading="lazy" />
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-medium truncate">${escHtml(it.title)}</div>
+            <div class="mono text-[10px] text-muted truncate">${escHtml(it.artist)}${it.duration ? ' · ' + escHtml(it.duration) : ''}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0 mono text-[10px]">
+            <button type="button" data-ytm-play="${idx}" class="px-2 py-1 accent-bg text-white font-medium hover:opacity-90">PLAY</button>
+            <button type="button" data-ytm-add="${idx}" class="px-2 py-1 border hairline hover:border-[#ff4d2e]" title="Tambah ke playlist">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function runYtmSearch() {
+      const q = (ytmSearchInput?.value || '').trim();
+      if (!q) return;
+      ytmResults.innerHTML = `<div class="p-4 mono text-xs text-muted">Mencari "${escHtml(q)}" di YouTube Music...</div>`;
+      let workerBase = '';
+      try { workerBase = (localStorage.getItem('xinnfn_ytm_worker') || '').trim().replace(/\/$/, ''); } catch (_) {}
+
+      if (workerBase) {
+        try {
+          ytmStatus.textContent = 'SEARCHING // WORKER';
+          const res = await fetch(`${workerBase}/search?q=${encodeURIComponent(q)}&filter=${ytmFilter}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.items)) {
+              ytmStatus.textContent = `WORKER // ${data.items.length} HASIL`;
+              renderYtmResults(data.items);
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
+      const pipedFilter = ytmFilter === 'videos' ? 'music_videos' : 'music_songs';
+      const hosts = [
+        'https://pipedapi.kavin.rocks',
+        'https://pipedapi.tokhmi.xyz',
+        'https://pipedapi.adminforge.de',
+        'https://api.piped.private.coffee'
+      ];
+      for (const host of hosts) {
+        try {
+          ytmStatus.textContent = `SEARCHING // ${host.replace('https://', '')}`;
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 4500);
+          const res = await fetch(`${host}/search?q=${encodeURIComponent(q)}&filter=${pipedFilter}`, { signal: ctrl.signal });
+          clearTimeout(tid);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const rawItems = Array.isArray(data.items) ? data.items : [];
+          const mapped = rawItems
+            .filter((x) => x.url && (x.url.includes('v=') || x.url.includes('/watch')))
+            .slice(0, 25)
+            .map((x) => {
+              const m = String(x.url).match(/[?&]v=([^&]+)/);
+              const vid = m ? m[1] : String(x.url).split('/').pop();
+              const sec = Number(x.duration || 0);
+              return {
+                videoId: vid,
+                title: x.title || 'Unknown Title',
+                artist: x.uploaderName || 'YouTube Music',
+                duration: sec > 0 ? fmtTime(sec) : '',
+                durationSec: sec,
+                thumbnail: x.thumbnail || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+              };
+            });
+          ytmStatus.textContent = `PIPED // ${mapped.length} HASIL`;
+          renderYtmResults(mapped);
+          return;
+        } catch (_) {}
+      }
+      ytmStatus.textContent = 'PUBLIC API LIMIT // PAKAI WORKER';
+      ytmResults.innerHTML = `<div class="p-4 mono text-xs text-muted leading-relaxed">Instance publik lagi kena limit YouTube. Klik tombol <span class="accent-text">WORKER</span> di atas untuk pasang URL <code>metrolist-worker.js</code> kamu sendiri (gratis di Cloudflare Workers).</div>`;
+    }
+
+    if (ytmSearchBtn) ytmSearchBtn.addEventListener('click', runYtmSearch);
+    if (ytmSearchInput) {
+      ytmSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runYtmSearch();
+        }
+      });
+    }
+    if (ytmResults) {
+      ytmResults.addEventListener('click', (e) => {
+        const playBtn = e.target.closest('[data-ytm-play]');
+        if (playBtn) {
+          const item = ytmLastItems[Number(playBtn.dataset.ytmPlay)];
+          if (item) addOrPlayYtmItem(item, true);
+          return;
+        }
+        const addBtn = e.target.closest('[data-ytm-add]');
+        if (addBtn) {
+          const item = ytmLastItems[Number(addBtn.dataset.ytmAdd)];
+          if (item) addOrPlayYtmItem(item, false);
+        }
+      });
+    }
     modalPlayBtn.addEventListener('click', () => { togglePlay(); renderMusicModal(); });
     modalPrevBtn.addEventListener('click', () => { stepTrack(-1); renderMusicModal(); loadLyricsForCurrentTrack(); });
     modalNextBtn.addEventListener('click', () => { stepTrack(1); renderMusicModal(); loadLyricsForCurrentTrack(); });
@@ -3256,12 +3762,28 @@
       showToast('LIRIK DISIMPAN');
     });
 
+    const syncDiDuration = () => {
+      const tp = playlist[trackIdx]?.type;
+      if (tp !== 'file' && tp !== 'ytm') return;
+      const dur = audioEl.duration || 0;
+      if (diDurTime) diDurTime.textContent = Number.isFinite(dur) && dur > 0 ? fmtTime(dur) : '00:00';
+    };
+    audioEl.addEventListener('loadedmetadata', syncDiDuration);
+    audioEl.addEventListener('durationchange', syncDiDuration);
+
     audioEl.addEventListener('timeupdate', () => {
       syncLyricsHighlight();
-      if (playlist[trackIdx]?.type === 'file') {
+      const tp = playlist[trackIdx]?.type;
+      if ((tp === 'file' || tp === 'ytm') && !ytmModeActive) {
         const dur = audioEl.duration || 0;
         const cur = audioEl.currentTime || 0;
-        if (diProgress) diProgress.style.width = dur > 0 ? `${Math.min(100, (cur / dur) * 100)}%` : '0%';
+        if (!diIsSeeking) {
+          const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+          if (diProgress) diProgress.style.width = `${pct}%`;
+          if (diCurTime) diCurTime.textContent = fmtTime(cur);
+          if (diDurTime && Number.isFinite(dur) && dur > 0) diDurTime.textContent = fmtTime(dur);
+          if (diSeekWrap) diSeekWrap.setAttribute('aria-valuenow', String(Math.round(pct)));
+        }
         updateDynamicIslandLyric(cur);
       }
     });
@@ -3526,5 +4048,6 @@
   </script>
   <div id="cursorDot" class="hidden" aria-hidden="true"></div>
   <div id="cursorRing" class="hidden" aria-hidden="true"></div>
+  <div id="ytmIframeHost" class="fixed -left-[9999px] -top-[9999px] w-px h-px opacity-0 pointer-events-none" aria-hidden="true"></div>
 </body>
 </html>
