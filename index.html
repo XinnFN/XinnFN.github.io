@@ -23,6 +23,65 @@
         }
       }
     };
+    // --- Custom Cursor + Magnetic Hover (Desktop Only) ---
+    (function initCustomCursor() {
+      const isFine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const dot = document.getElementById('cursorDot');
+      const ring = document.getElementById('cursorRing');
+      if (!isFine || !dot || !ring) return;
+
+      document.documentElement.classList.add('has-custom-cursor');
+      dot.classList.remove('hidden');
+      ring.classList.remove('hidden');
+
+      let mx = -100, my = -100;
+      let rx = -100, ry = -100;
+      let activeMagnet = null;
+
+      window.addEventListener('mousemove', (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        dot.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+
+        const target = e.target.closest('a, button, .project-row, .thumb-btn, input[type="range"], label');
+        if (target) {
+          ring.classList.add('is-hover');
+          if (target.matches('button, a, .thumb-btn')) {
+            const rect = target.getBoundingClientRect();
+            const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
+            const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
+            if (activeMagnet && activeMagnet !== target) activeMagnet.style.transform = '';
+            activeMagnet = target;
+            target.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+          }
+        } else {
+          ring.classList.remove('is-hover');
+          if (activeMagnet) {
+            activeMagnet.style.transform = '';
+            activeMagnet = null;
+          }
+        }
+      }, { passive: true });
+
+      window.addEventListener('mousedown', () => ring.classList.add('is-down'));
+      window.addEventListener('mouseup', () => ring.classList.remove('is-down'));
+      document.addEventListener('mouseleave', () => {
+        dot.style.opacity = '0';
+        ring.style.opacity = '0';
+      });
+      document.addEventListener('mouseenter', () => {
+        dot.style.opacity = '1';
+        ring.style.opacity = '1';
+      });
+
+      function tick() {
+        rx += (mx - rx) * 0.2;
+        ry += (my - ry) * 0.2;
+        ring.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
   </script>
   <style>
     :root, html[data-theme="obsidian"] {
@@ -508,6 +567,53 @@
       opacity: 1;
       transform: translateY(0);
     }
+    /* Custom Cursor + Magnetic Hover (Desktop Only) */
+    @media (hover: hover) and (pointer: fine) {
+      html.has-custom-cursor,
+      html.has-custom-cursor * {
+        cursor: none !important;
+      }
+      #cursorDot,
+      #cursorRing {
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate3d(-100px, -100px, 0);
+        transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      }
+      #cursorDot {
+        width: 6px;
+        height: 6px;
+        margin-left: -3px;
+        margin-top: -3px;
+        border-radius: 9999px;
+        background-color: var(--accent);
+      }
+      #cursorRing {
+        width: 28px;
+        height: 28px;
+        margin-left: -14px;
+        margin-top: -14px;
+        border-radius: 9999px;
+        border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+      }
+      #cursorRing.is-hover {
+        width: 42px;
+        height: 42px;
+        margin-left: -21px;
+        margin-top: -21px;
+        border-color: var(--accent);
+        background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+      }
+      #cursorRing.is-down {
+        transform: scale(0.85);
+      }
+    }
+    @media (hover: none), (pointer: coarse) {
+      #cursorDot, #cursorRing { display: none !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen selection:bg-[#ff4d2e]/25">
@@ -743,6 +849,7 @@
           <span class="text-muted">/XinnFN</span>
         </a>
       </div>
+
     </section>
 
     <!-- Guestbook -->
@@ -1968,6 +2075,7 @@
         pillDot.className = (isPlaying && !isMuted) ? 'h-1.5 w-1.5 rounded-full accent-bg status-pulse' : 'h-1.5 w-1.5 rounded-full bg-zinc-500';
         pillLabel.textContent = isPlaying ? (isMuted ? 'MUTED' : 'PLAYING') : 'AUDIO';
       }
+      updateMediaSession();
       renderPlaylistDrawer();
     }
 
@@ -2192,6 +2300,38 @@
       }
     }
 
+    function updateMediaSession() {
+      if (!('mediaSession' in navigator)) return;
+      const t = playlist[trackIdx] || playlist[0];
+      if (!t) return;
+      const meta = (typeof getTrackMeta === 'function') ? getTrackMeta(t) : { cleanTitle: t.title, cleanArtist: 'XinnFN' };
+      const portraitEl = document.querySelector('.manga-frame img');
+      const artSrc = portraitEl ? portraitEl.src : '';
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: meta.cleanTitle || t.title,
+          artist: meta.cleanArtist || 'XinnFN',
+          album: 'XinnFN // PULL',
+          artwork: artSrc ? [{ src: artSrc, sizes: '512x512', type: 'image/jpeg' }] : []
+        });
+        navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+      } catch (_) {}
+    }
+
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.setActionHandler('play', () => { if (!isPlaying) playCurrentTrack(); });
+        navigator.mediaSession.setActionHandler('pause', () => { if (isPlaying) pauseAllAudio(); });
+        navigator.mediaSession.setActionHandler('previoustrack', () => stepTrack(-1));
+        navigator.mediaSession.setActionHandler('nexttrack', () => stepTrack(1));
+        navigator.mediaSession.setActionHandler('seekto', (details) => {
+          if (playlist[trackIdx]?.type === 'file' && isFinite(details.seekTime)) {
+            audioEl.currentTime = details.seekTime;
+          }
+        });
+      } catch (_) {}
+    }
+
     audioEl.addEventListener('timeupdate', () => {
       if (playlist[trackIdx].type !== 'file') return;
       const cur = audioEl.currentTime || 0;
@@ -2199,6 +2339,11 @@
       const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
       seekFillEl.style.width = `${pct}%`;
       trackTimeEl.textContent = dur > 0 ? `${fmtTime(cur)} / ${fmtTime(dur)}` : fmtTime(cur);
+      if ('mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function' && dur > 0) {
+        try {
+          navigator.mediaSession.setPositionState({ duration: dur, playbackRate: 1, position: Math.min(cur, dur) });
+        } catch (_) {}
+      }
     });
 
     seekWrapEl.addEventListener('click', (e) => {
@@ -3062,5 +3207,7 @@
     } catch (_) {}
     applyTheme();
   </script>
+  <div id="cursorDot" class="hidden" aria-hidden="true"></div>
+  <div id="cursorRing" class="hidden" aria-hidden="true"></div>
 </body>
 </html>
