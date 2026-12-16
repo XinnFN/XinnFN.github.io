@@ -1308,6 +1308,28 @@
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed bottom-24 right-5 z-50 opacity-0 translate-y-2 transition-all duration-200 mono text-xs px-3.5 py-2 border hairline shadow-lg" style="background-color: var(--surface); color: var(--text);"></div>
 
+  <button id="ytmShowPill" type="button" class="hidden fixed bottom-4 left-4 z-40 px-3 py-1.5 border hairline shadow-xl mono text-[10px] hover:border-[#ff4d2e]" style="background-color: var(--bg); color: var(--text);">SHOW VIDEO</button>
+  <div id="ytmMiniCard" class="hidden fixed bottom-4 left-4 z-[60] w-[240px] max-w-[92vw] border hairline shadow-2xl overflow-hidden transition-[width] duration-200" style="background-color: var(--bg);">
+    <div class="px-2 py-1 border-b hairline flex items-center justify-between gap-1.5 mono text-[9px] text-muted">
+      <span class="truncate">YT STREAM</span>
+      <div class="flex items-center gap-1 shrink-0">
+        <select id="ytmQualitySelect" aria-label="Video resolution" class="px-1 py-0.5 border hairline bg-transparent text-[9px] focus:outline-none" style="background-color: var(--bg); color: var(--text);">
+          <option value="default">AUTO</option>
+          <option value="hd1080">1080p</option>
+          <option value="hd720">720p</option>
+          <option value="large">480p</option>
+          <option value="medium">360p</option>
+        </select>
+        <button id="ytmExpandBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Mode Theater">BIG</button>
+        <button id="ytmFullBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Fullscreen">FULL</button>
+        <a id="ytmOpenExtLink" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" class="px-1 py-0.5 border hairline hover:text-[#ff4d2e]" title="Buka di YouTube Music">YT</a>
+        <button id="ytmHideBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Sembunyikan video">_</button>
+      </div>
+    </div>
+    <div id="ytmVideoWrap" class="relative w-full aspect-video bg-black">
+      <div id="ytmIframeHost" class="w-full h-full"></div>
+    </div>
+  </div>
   <script>
     const PROJECTS = [
       {
@@ -4746,27 +4768,5 @@
   </script>
   <div id="cursorDot" class="hidden" aria-hidden="true"></div>
   <div id="cursorRing" class="hidden" aria-hidden="true"></div>
-  <button id="ytmShowPill" type="button" class="hidden fixed bottom-4 left-4 z-40 px-3 py-1.5 border hairline shadow-xl mono text-[10px] hover:border-[#ff4d2e]" style="background-color: var(--bg); color: var(--text);">SHOW VIDEO</button>
-  <div id="ytmMiniCard" class="hidden fixed bottom-4 left-4 z-[60] w-[240px] max-w-[92vw] border hairline shadow-2xl overflow-hidden transition-[width] duration-200" style="background-color: var(--bg);">
-    <div class="px-2 py-1 border-b hairline flex items-center justify-between gap-1.5 mono text-[9px] text-muted">
-      <span class="truncate">YT STREAM</span>
-      <div class="flex items-center gap-1 shrink-0">
-        <select id="ytmQualitySelect" aria-label="Video resolution" class="px-1 py-0.5 border hairline bg-transparent text-[9px] focus:outline-none" style="background-color: var(--bg); color: var(--text);">
-          <option value="default">AUTO</option>
-          <option value="hd1080">1080p</option>
-          <option value="hd720">720p</option>
-          <option value="large">480p</option>
-          <option value="medium">360p</option>
-        </select>
-        <button id="ytmExpandBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Mode Theater">BIG</button>
-        <button id="ytmFullBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Fullscreen">FULL</button>
-        <a id="ytmOpenExtLink" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" class="px-1 py-0.5 border hairline hover:text-[#ff4d2e]" title="Buka di YouTube Music">YT</a>
-        <button id="ytmHideBtn" type="button" class="px-1.5 py-0.5 border hairline hover:border-[#ff4d2e]" title="Sembunyikan video">_</button>
-      </div>
-    </div>
-    <div id="ytmVideoWrap" class="relative w-full aspect-video bg-black">
-      <div id="ytmIframeHost" class="w-full h-full"></div>
-    </div>
-  </div>
 </body>
 </html>
