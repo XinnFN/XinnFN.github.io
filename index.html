@@ -2418,31 +2418,28 @@
         startSynth();
       } else if (t.type === 'ytm') {
         stopSynth();
-        trackTimeEl.textContent = 'YTM...';
+        stopYtmEmbed();
+        const workerBase = getYtmWorkerBase();
+        const proxyUrl = `${workerBase}/audio?id=${encodeURIComponent(t.videoId)}`;
+        if (audioEl.src !== proxyUrl) {
+          audioEl.src = proxyUrl;
+          trackTimeEl.textContent = 'LOAD...';
+        }
+        audioEl.muted = isMuted;
+        audioEl.loop = (loopMode === 'one');
         updateAudioUI();
-        if (t.streamUrl) {
-          stopYtmEmbed();
-          audioEl.src = t.streamUrl;
-          audioEl.muted = isMuted;
-          audioEl.loop = (loopMode === 'one');
-          audioEl.play().catch(() => {
-            if (reqId === playSeq && isPlaying) startYtmEmbed(t);
+        const p = audioEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (reqId !== playSeq) return;
+            playFailStreak = 0;
+          }).catch((err) => {
+            if (reqId !== playSeq || !isPlaying) return;
+            if (err && err.name === 'AbortError') return;
+            isPlaying = false;
+            updateAudioUI();
+            showToast('GAGAL PUTAR — PASTIKAN WORKER TERBARU SUDAH DI-DEPLOY');
           });
-        } else {
-          const resolvedStream = await resolveYtmAudioUrl(t.videoId);
-          if (reqId !== playSeq || !isPlaying) return;
-          if (resolvedStream) {
-            t.streamUrl = resolvedStream;
-            stopYtmEmbed();
-            audioEl.src = resolvedStream;
-            audioEl.muted = isMuted;
-            audioEl.loop = (loopMode === 'one');
-            audioEl.play().catch(() => {
-              if (reqId === playSeq && isPlaying) startYtmEmbed(t);
-            });
-          } else {
-            startYtmEmbed(t);
-          }
         }
       } else {
         stopSynth();
@@ -3068,8 +3065,9 @@
           diSeekWrap.setAttribute('aria-valuenow', '0');
         }
       } else {
-        const dur = (audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0) ? audioEl.duration : 0;
+        const dur = (audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0) ? audioEl.duration : (t.durationSec || 0);
         const cur = (audioEl && Number.isFinite(audioEl.currentTime)) ? audioEl.currentTime : 0;
+        if (diProgress) diProgress.style.width = dur > 0 ? `${Math.min(100, (cur / dur) * 100)}%` : '0%';
         if (diCurTime) diCurTime.textContent = fmtTime(cur);
         if (diDurTime) diDurTime.textContent = dur > 0 ? fmtTime(dur) : '00:00';
         if (diSeekWrap) diSeekWrap.classList.remove('opacity-50', 'cursor-default');
