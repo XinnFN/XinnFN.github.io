@@ -2458,6 +2458,23 @@
       }
     });
 
+    // --- Dynamic Island State & Sync ---
+    let diEnrichedLines = []; // [{ time, orig, isJp, romaji, indo }]
+    let diCurrentIdx = -1;
+    const dynamicIsland = document.getElementById('dynamicIsland');
+    const diExpanded = document.getElementById('diExpanded');
+    const diEq = document.getElementById('diEq');
+    const diTitle = document.getElementById('diTitle');
+    const diArtist = document.getElementById('diArtist');
+    const diCompactLyric = document.getElementById('diCompactLyric');
+    const diPlayBtn = document.getElementById('diPlayBtn');
+    const diNextBtn = document.getElementById('diNextBtn');
+    const diOpenModalBtn = document.getElementById('diOpenModalBtn');
+    const diProgress = document.getElementById('diProgress');
+    const diLrcOrig = document.getElementById('diLrcOrig');
+    const diLrcRom = document.getElementById('diLrcRom');
+    const diLrcIndo = document.getElementById('diLrcIndo');
+
     updateAudioUI();
 
     // --- Playlist & Lyrics Modal ---
@@ -2763,22 +2780,8 @@
     }
 
     // --- Dynamic Island State & Sync ---
-    const dynamicIsland = document.getElementById('dynamicIsland');
-    const diExpanded = document.getElementById('diExpanded');
-    const diEq = document.getElementById('diEq');
-    const diTitle = document.getElementById('diTitle');
-    const diArtist = document.getElementById('diArtist');
-    const diCompactLyric = document.getElementById('diCompactLyric');
-    const diPlayBtn = document.getElementById('diPlayBtn');
-    const diNextBtn = document.getElementById('diNextBtn');
-    const diOpenModalBtn = document.getElementById('diOpenModalBtn');
-    const diProgress = document.getElementById('diProgress');
-    const diLrcOrig = document.getElementById('diLrcOrig');
-    const diLrcRom = document.getElementById('diLrcRom');
-    const diLrcIndo = document.getElementById('diLrcIndo');
 
-    let diEnrichedLines = []; // [{ time, orig, isJp, romaji, indo }]
-    let diCurrentIdx = -1;
+
 
     function updateDynamicIslandTrackUI() {
       const t = playlist[trackIdx] || playlist[0];
