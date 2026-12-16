@@ -1159,6 +1159,7 @@
           <div class="flex items-center p-0.5 rounded-full bg-white/10 mono text-[10px]">
             <button id="mobModeSongBtn" type="button" class="px-3 py-1 rounded-full bg-white/20 text-white font-medium">Lagu</button>
             <button id="mobModeVideoBtn" type="button" class="px-3 py-1 rounded-full text-white/65">Video</button>
+            <button id="mobModeChordBtn" type="button" class="px-3 py-1 rounded-full text-white/65">Chord</button>
           </div>
           <div class="flex items-center gap-1.5 mono text-[10px]">
             <button id="mobRefetchBtn" type="button" class="px-2.5 py-1 rounded-full bg-white/10 text-white/85">RE-FETCH</button>
@@ -1203,7 +1204,30 @@
           </div>
         </div>
 
-        <div class="relative flex-1 min-h-0 flex flex-col border-t border-white/10">
+        <div id="mobChordView" class="hidden flex-1 min-h-0 flex flex-col px-4 pt-1 pb-2 gap-2.5 overflow-y-auto">
+          <div class="flex justify-center shrink-0">
+            <button id="mobChordPillBtn" type="button" class="px-3.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] text-white/90 flex items-center gap-1.5 hover:bg-white/15">
+              <span id="mobChordPillText">Versi asli · Kunci dasar: E</span>
+            </button>
+          </div>
+          <div id="mobChordMainCard" class="flex-1 min-h-[190px] rounded-2xl bg-white/[0.06] border border-white/10 p-4 flex flex-col items-center justify-center cursor-pointer active:scale-[0.99] transition-transform" title="Ketuk untuk dengar suara chord">
+            <div id="mobChordActiveName" class="text-3xl font-semibold text-[#7dd3fc] mb-2">E</div>
+            <div id="mobChordMainSvg"></div>
+          </div>
+          <div class="rounded-xl bg-white/[0.06] border border-white/10 px-3.5 py-2 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex-1 min-w-0">
+              <div class="text-[10px] text-white/60">Berikutnya</div>
+              <div id="mobChordNextName" class="text-lg font-semibold text-white leading-tight">A</div>
+              <div class="h-1 w-full rounded-full bg-white/15 mt-1.5 overflow-hidden">
+                <div id="mobChordNextBar" class="h-full rounded-full bg-[#7dd3fc]" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div id="mobChordNextSvg" class="shrink-0"></div>
+          </div>
+          <div id="mobChordTimeline" class="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0"></div>
+        </div>
+
+        <div id="mobLyricsSection" class="relative flex-1 min-h-0 flex flex-col border-t border-white/10">
           <div class="w-8 h-1 rounded-full bg-white/25 mx-auto mt-2 mb-1 shrink-0"></div>
           <div id="mobLyricsSearchBar" class="hidden px-4 py-2 border-b border-white/10 flex items-center gap-2 bg-zinc-900/90 shrink-0">
             <input id="mobLyricsCustomQuery" type="text" placeholder="cari lirik (judul / artis)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:border-[#ff4d2e]" />
@@ -1211,8 +1235,9 @@
             <button id="mobLyricsCloseSearchBtn" type="button" aria-label="Close lyrics search" class="px-2 py-1.5 rounded-lg bg-white/10 text-white/75 text-[11px] shrink-0">✕</button>
           </div>
           <div id="mobLyricsBody" class="flex-1 overflow-y-auto px-5 pb-14 pt-2 space-y-3 text-base leading-snug"></div>
-          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10 whitespace-nowrap">
-            <button id="mobTranslateBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-zinc-800/90 border border-white/15 backdrop-blur-md text-[11px] font-medium text-white shadow-lg">Terjemahkan: ALL</button>
+          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 whitespace-nowrap max-w-[95vw] overflow-x-auto">
+            <button id="mobTranslateBtn" type="button" class="px-3 py-1.5 rounded-full bg-zinc-800/90 border border-white/15 backdrop-blur-md text-[11px] font-medium text-white shadow-lg">Terjemahkan: ALL</button>
+            <button id="mobSoundStyleBtn" type="button" class="px-3 py-1.5 rounded-full bg-zinc-800/90 border border-white/15 backdrop-blur-md text-[11px] font-medium text-[#7dd3fc] shadow-lg">Suara: Normal</button>
             <button id="mobBottomRefetchBtn" type="button" class="px-3 py-1.5 rounded-full bg-zinc-800/90 border border-white/15 backdrop-blur-md text-[11px] font-medium text-white/90 shadow-lg">RE-FETCH</button>
           </div>
         </div>
@@ -1334,10 +1359,12 @@
         <div class="hidden md:flex md:col-span-7 flex-col min-h-0 overflow-hidden">
           <div class="px-5 py-3 border-b hairline flex flex-col gap-2 shrink-0">
             <div class="flex flex-wrap items-center gap-1.5 mono text-[10px]">
-              <div id="deskMediaToggle" class="hidden inline-flex items-center p-0.5 rounded-full border hairline text-[10px] mono" style="background-color: var(--surface);">
+              <div id="deskMediaToggle" class="inline-flex items-center p-0.5 rounded-full border hairline text-[10px] mono" style="background-color: var(--surface);">
                 <button id="deskModeSongBtn" type="button" class="px-2.5 py-0.5 rounded-full text-muted hover:text-[#ff4d2e]">SONG</button>
                 <button id="deskModeVideoBtn" type="button" class="px-2.5 py-0.5 rounded-full accent-bg text-white font-medium">VIDEO</button>
+                <button id="deskModeChordBtn" type="button" class="px-2.5 py-0.5 rounded-full text-muted hover:text-[#ff4d2e]">CHORD</button>
               </div>
+              <button id="deskSoundStyleBtn" type="button" class="px-2 py-1 border hairline text-[#7dd3fc] hover:border-[#ff4d2e]">SUARA: NORMAL</button>
               <span id="lyricsSyncBadge" class="px-2 py-0.5 border hairline text-muted">PLAIN</span>
               <button type="button" data-lmode="stacked" class="lmode-btn px-2 py-1 border hairline accent-bg text-white font-medium">ALL</button>
               <button type="button" data-lmode="orig" class="lmode-btn px-2 py-1 border hairline text-muted hover:border-[#ff4d2e]">ORIG</button>
@@ -1384,6 +1411,29 @@
               <button id="lyricsCancelEditBtn" type="button" class="px-3 py-1.5 border hairline">BATAL</button>
               <button id="lyricsSaveEditBtn" type="button" class="px-4 py-1.5 accent-bg text-white font-medium">SIMPAN LIRIK</button>
             </div>
+          </div>
+          <div id="deskChordStage" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <button id="deskChordPillBtn" type="button" class="px-3 py-1 rounded-full border hairline text-xs hover:border-[#ff4d2e] flex items-center gap-1.5" style="background-color: var(--surface);">
+                <span id="deskChordPillText">Versi asli · Kunci dasar: E</span>
+              </button>
+              <button id="deskChordSettingsBtn" type="button" class="px-2.5 py-1 border hairline mono text-[10px] hover:border-[#ff4d2e]">ATUR CHORD</button>
+            </div>
+            <div id="deskChordMainCard" class="rounded-xl border hairline p-5 flex flex-col items-center justify-center cursor-pointer hover:border-[#ff4d2e]/60 transition-colors" style="background-color: var(--surface);" title="Klik untuk dengar suara chord">
+              <div id="deskChordActiveName" class="text-3xl font-bold text-[#7dd3fc] mb-2">E</div>
+              <div id="deskChordMainSvg"></div>
+            </div>
+            <div class="rounded-xl border hairline px-4 py-2.5 flex items-center justify-between gap-3" style="background-color: var(--surface);">
+              <div class="flex-1 min-w-0">
+                <div class="mono text-[10px] text-muted">Berikutnya</div>
+                <div id="deskChordNextName" class="text-lg font-bold leading-tight">A</div>
+                <div class="h-1 w-full bg-white/15 mt-1.5 overflow-hidden rounded-full">
+                  <div id="deskChordNextBar" class="h-full bg-[#7dd3fc] rounded-full" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div id="deskChordNextSvg" class="shrink-0"></div>
+            </div>
+            <div id="deskChordTimeline" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
           </div>
           <div id="lyricsBody" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-2.5 text-sm leading-relaxed"></div>
         </div>
@@ -1442,6 +1492,73 @@
 
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed bottom-24 right-5 z-50 opacity-0 translate-y-2 transition-all duration-200 mono text-xs px-3.5 py-2 border hairline shadow-lg" style="background-color: var(--surface); color: var(--text);"></div>
+
+  <!-- Gaya Suara Modal -->
+  <div id="soundStyleModal" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Gaya suara">
+    <div class="w-full max-w-sm rounded-2xl border border-white/15 bg-[#1e2022] text-white shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 text-center text-base font-medium border-b border-white/10">Gaya suara</div>
+      <div id="soundStyleList" class="divide-y divide-white/10 max-h-[65vh] overflow-y-auto"></div>
+      <div id="soundStyleYtNote" class="hidden px-4 py-2 text-[11px] text-amber-300/90 bg-amber-500/10 border-t border-white/10">Mode YouTube: hanya kecepatan putar aktif; efek reverb/EQ/8D penuh aktif di track MP3/Repo.</div>
+      <button id="soundStyleOkBtn" type="button" class="w-full py-3.5 text-center text-sm font-medium border-t border-white/10 hover:bg-white/5 active:bg-white/10">Oke</button>
+    </div>
+  </div>
+
+  <!-- Chord Settings Bottom Sheet Modal -->
+  <div id="chordSheetModal" class="hidden fixed inset-0 z-[75] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Pengaturan Chord">
+    <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-white/15 bg-[#1b1e20] text-white shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="w-9 h-1 rounded-full bg-white/25 mx-auto mt-2.5 sm:hidden shrink-0"></div>
+      <div class="px-5 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-lg font-medium">Chord</span>
+        <div class="flex items-center gap-2">
+          <button id="chordEditToggleBtn" type="button" class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] hover:bg-white/15">Input Manual</button>
+          <button id="chordSheetCloseBtn" type="button" class="w-7 h-7 rounded-full bg-white/10 text-xs flex items-center justify-center hover:bg-white/20">✕</button>
+        </div>
+      </div>
+      <div class="px-5 pb-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-3 p-0.5 rounded-full bg-white/10 text-xs">
+          <button type="button" data-cmode="easy" class="chord-mode-btn py-1.5 rounded-full text-white/75">Mudah</button>
+          <button type="button" data-cmode="keyc" class="chord-mode-btn py-1.5 rounded-full text-white/75">Kunci C</button>
+          <button type="button" data-cmode="orig" class="chord-mode-btn py-1.5 rounded-full bg-white/20 text-white font-medium">Asli</button>
+        </div>
+        <div id="chordSheetStatus" class="text-xs text-white/65 hidden"></div>
+        <div id="chordSheetBaseKey" class="text-sm font-medium">Kunci dasar: E</div>
+        <div>
+          <div class="text-xs text-white/60 mb-2">Kunci yang dipakai (ketuk untuk dengar)</div>
+          <div id="chordUsedGrid" class="flex items-stretch gap-2 overflow-x-auto pb-1"></div>
+        </div>
+        <div class="flex items-center justify-between py-1">
+          <span class="text-sm">Transpos</span>
+          <div class="flex items-center gap-3">
+            <button id="chordTransDownBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-base flex items-center justify-center">−</button>
+            <span id="chordTransVal" class="w-6 text-center text-sm tabular-nums">0</span>
+            <button id="chordTransUpBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-base flex items-center justify-center">+</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between py-1">
+          <span class="text-sm">Capo</span>
+          <div class="flex items-center gap-3">
+            <button id="chordCapoDownBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-base flex items-center justify-center">−</button>
+            <span id="chordCapoVal" class="w-6 text-center text-sm tabular-nums">0</span>
+            <button id="chordCapoUpBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-base flex items-center justify-center">+</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between py-1">
+          <span class="text-sm">Sederhanakan</span>
+          <button id="chordSimplifyToggle" type="button" role="switch" aria-checked="false" class="w-12 h-7 rounded-full bg-white/20 p-1 transition-colors flex items-center">
+            <span id="chordSimplifyKnob" class="w-5 h-5 rounded-full bg-white transition-transform"></span>
+          </button>
+        </div>
+        <div id="chordEditorBox" class="hidden pt-2 border-t border-white/10 space-y-2">
+          <div class="text-[11px] text-white/65">Tempel urutan chord (contoh: <code class="text-[#7dd3fc]">E B C#m G#m A</code> atau <code class="text-[#7dd3fc]">[00:12] E [00:24] A</code>):</div>
+          <textarea id="chordEditorInput" rows="3" class="w-full p-2.5 rounded-xl bg-black/40 border border-white/15 text-xs focus:outline-none focus:border-[#7dd3fc]"></textarea>
+          <div class="flex justify-end gap-2 text-xs">
+            <button id="chordEditorResetBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/10">Reset Auto</button>
+            <button id="chordEditorSaveBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-[#7dd3fc] text-black font-medium">Simpan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <button id="ytmShowPill" type="button" class="hidden fixed bottom-20 sm:bottom-4 left-4 z-40 px-3 py-1.5 border hairline shadow-xl mono text-[10px] hover:border-[#ff4d2e]" style="background-color: var(--bg); color: var(--text);">SHOW VIDEO</button>
   <div id="ytmMiniCard" class="hidden fixed bottom-4 left-4 z-[60] max-w-[94vw] border hairline shadow-2xl overflow-hidden" style="width: 260px; background-color: var(--bg);">
@@ -2371,6 +2488,7 @@
     const volumeSliderEl = document.getElementById('volumeSlider');
 
     const audioEl = new Audio();
+    audioEl.crossOrigin = 'anonymous';
     audioEl.preload = 'auto';
     audioEl.volume = volumeLevel;
 
@@ -2760,6 +2878,7 @@
         if (typeof mobDurTime !== 'undefined' && mobDurTime) mobDurTime.textContent = ytmDurTime > 0 ? fmtTime(ytmDurTime) : '0:00';
         if (typeof positionDeskVideoCard === 'function') positionDeskVideoCard();
         if (typeof syncLyricsHighlight === 'function') syncLyricsHighlight();
+        if (typeof syncChordProgress === 'function') syncChordProgress(ytmCurTime, ytmDurTime);
         if (typeof updateDynamicIslandLyric === 'function') updateDynamicIslandLyric(ytmCurTime);
       }, 350);
     }
@@ -2779,6 +2898,8 @@
       }
       if (ytmOpenExtLink) ytmOpenExtLink.href = `https://music.youtube.com/watch?v=${encodeURIComponent(t.videoId)}`;
       if (typeof syncDesktopVideoDock === 'function') syncDesktopVideoDock();
+      if (typeof applySoundStyle === 'function') applySoundStyle(activeSoundStyle, true);
+      if (typeof loadChordsForCurrentTrack === 'function') loadChordsForCurrentTrack();
       startYtmTick();
 
       if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
@@ -3126,6 +3247,7 @@
       const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
       seekFillEl.style.width = `${pct}%`;
       trackTimeEl.textContent = dur > 0 ? `${fmtTime(cur)} / ${fmtTime(dur)}` : fmtTime(cur);
+      if (typeof syncChordProgress === 'function') syncChordProgress(cur, dur);
       if ('mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function' && dur > 0) {
         try {
           navigator.mediaSession.setPositionState({ duration: dur, playbackRate: 1, position: Math.min(cur, dur) });
@@ -5386,8 +5508,630 @@
       else if (savedTheme === 'light') currentTheme = 'paper';
     } catch (_) {}
     applyTheme();
+
+    // === GAYA SUARA (WEB AUDIO DSP + YT PLAYBACK RATE) ===
+    const SOUND_STYLES = [
+      { id: 'normal', name: 'Normal', desc: 'Lagu asli', rate: 1.0, ytRate: 1, pitch: true },
+      { id: 'spedup', name: 'Sped up', desc: 'Lebih cepat dan tinggi', rate: 1.18, ytRate: 1.25, pitch: false },
+      { id: 'slowed', name: 'Slowed + reverb', desc: 'Lebih lambat dan rendah, dengan gema', rate: 0.85, ytRate: 0.75, pitch: false, wet: 0.48 },
+      { id: 'nightcore', name: 'Nightcore', desc: 'Jauh lebih cepat dan tinggi', rate: 1.30, ytRate: 1.5, pitch: false, bright: true },
+      { id: 'lofi', name: 'Lo-fi', desc: 'Hangat, lembut, sedikit lambat', rate: 0.94, ytRate: 1, pitch: false, lofi: true },
+      { id: '8d', name: '8D', desc: 'Suara berputar di sekitar kepala. Pakai headphone.', rate: 1.0, ytRate: 1, pitch: true, eightD: true, wet: 0.25 },
+      { id: 'concert', name: 'Konser', desc: 'Seperti di aula besar', rate: 1.0, ytRate: 1, pitch: true, wet: 0.58, concert: true }
+    ];
+    let activeSoundStyle = 'normal';
+    try { activeSoundStyle = localStorage.getItem('xinnfn_sound_style') || 'normal'; } catch (_) {}
+
+    const soundStyleModal = document.getElementById('soundStyleModal');
+    const soundStyleList = document.getElementById('soundStyleList');
+    const soundStyleOkBtn = document.getElementById('soundStyleOkBtn');
+    const soundStyleYtNote = document.getElementById('soundStyleYtNote');
+    const mobSoundStyleBtn = document.getElementById('mobSoundStyleBtn');
+    const deskSoundStyleBtn = document.getElementById('deskSoundStyleBtn');
+
+    let dspReady = false, dspFailed = false;
+    let dspSource = null, dspFilter = null, dspDry = null, dspWet = null, dspConvolver = null, dspPanner = null, dsp8dTimer = null, dspPhase = 0;
+
+    function buildImpulse(ctx, seconds = 2.4, decay = 2.6) {
+      const rate = ctx.sampleRate;
+      const len = Math.floor(rate * seconds);
+      const buf = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+        }
+      }
+      return buf;
+    }
+
+    function ensureAudioDsp() {
+      if (dspReady || dspFailed) return dspReady;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        dspSource = audioCtx.createMediaElementSource(audioEl);
+        dspFilter = audioCtx.createBiquadFilter();
+        dspFilter.type = 'allpass';
+        dspDry = audioCtx.createGain();
+        dspWet = audioCtx.createGain();
+        dspWet.gain.value = 0;
+        dspConvolver = audioCtx.createConvolver();
+        dspConvolver.buffer = buildImpulse(audioCtx, 2.5, 2.5);
+        dspPanner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+
+        dspSource.connect(dspFilter);
+        const tail = dspPanner || dspFilter;
+        if (dspPanner) dspFilter.connect(dspPanner);
+        tail.connect(dspDry);
+        tail.connect(dspConvolver);
+        dspConvolver.connect(dspWet);
+        dspDry.connect(audioCtx.destination);
+        dspWet.connect(audioCtx.destination);
+        dspReady = true;
+        return true;
+      } catch (_) {
+        dspFailed = true;
+        return false;
+      }
+    }
+
+    function applySoundStyle(styleId, silent = false) {
+      const preset = SOUND_STYLES.find((s) => s.id === styleId) || SOUND_STYLES[0];
+      activeSoundStyle = preset.id;
+      try { localStorage.setItem('xinnfn_sound_style', preset.id); } catch (_) {}
+      if (mobSoundStyleBtn) mobSoundStyleBtn.textContent = `Suara: ${preset.name}`;
+      if (deskSoundStyleBtn) deskSoundStyleBtn.textContent = `SUARA: ${preset.name.toUpperCase()}`;
+
+      try {
+        if ('preservesPitch' in audioEl) audioEl.preservesPitch = preset.pitch;
+        if ('webkitPreservesPitch' in audioEl) audioEl.webkitPreservesPitch = preset.pitch;
+        audioEl.playbackRate = preset.rate;
+      } catch (_) {}
+
+      if (playlist[trackIdx]?.type === 'file' && (preset.id !== 'normal' || dspReady)) {
+        if (ensureAudioDsp()) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          dspWet.gain.value = preset.wet || 0;
+          dspDry.gain.value = preset.wet ? Math.max(0.65, 1 - preset.wet * 0.4) : 1.0;
+          if (preset.lofi) {
+            dspFilter.type = 'lowpass';
+            dspFilter.frequency.value = 2600;
+            dspFilter.Q.value = 0.7;
+          } else if (preset.bright) {
+            dspFilter.type = 'highshelf';
+            dspFilter.frequency.value = 4500;
+            dspFilter.gain.value = 4;
+          } else if (preset.concert) {
+            dspFilter.type = 'lowshelf';
+            dspFilter.frequency.value = 200;
+            dspFilter.gain.value = 3.5;
+          } else {
+            dspFilter.type = 'allpass';
+          }
+          clearInterval(dsp8dTimer);
+          dsp8dTimer = null;
+          if (dspPanner) {
+            if (preset.eightD) {
+              dsp8dTimer = setInterval(() => {
+                dspPhase += 0.045;
+                if (dspPanner) dspPanner.pan.value = Math.sin(dspPhase) * 0.88;
+              }, 40);
+            } else {
+              dspPanner.pan.value = 0;
+            }
+          }
+        }
+      }
+
+      if (ytmModeActive && ytPlayer && typeof ytPlayer.setPlaybackRate === 'function') {
+        try { ytPlayer.setPlaybackRate(preset.ytRate); } catch (_) {}
+      }
+      renderSoundStyleList();
+      if (!silent && typeof showToast === 'function') showToast(`Gaya suara: ${preset.name}`);
+    }
+
+    function renderSoundStyleList() {
+      if (!soundStyleList) return;
+      soundStyleList.innerHTML = SOUND_STYLES.map((s) => {
+        const active = s.id === activeSoundStyle;
+        return `<button type="button" data-sstyle="${s.id}" class="w-full px-5 py-3 text-left flex items-center gap-3.5 hover:bg-white/5 transition-colors">
+          <span class="w-4 text-sm ${active ? 'text-white' : 'text-transparent'}">✓</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-medium ${active ? 'text-white' : 'text-white/90'}">${s.name}</div>
+            <div class="text-xs text-white/55 mt-0.5">${s.desc}</div>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
+    function openSoundStyleModal() {
+      if (!soundStyleModal) return;
+      if (soundStyleYtNote) soundStyleYtNote.classList.toggle('hidden', !ytmModeActive);
+      renderSoundStyleList();
+      soundStyleModal.classList.remove('hidden');
+    }
+    if (mobSoundStyleBtn) mobSoundStyleBtn.addEventListener('click', openSoundStyleModal);
+    if (deskSoundStyleBtn) deskSoundStyleBtn.addEventListener('click', openSoundStyleModal);
+    if (soundStyleOkBtn) soundStyleOkBtn.addEventListener('click', () => soundStyleModal.classList.add('hidden'));
+    if (soundStyleModal) {
+      soundStyleModal.addEventListener('click', (e) => {
+        if (e.target === soundStyleModal) { soundStyleModal.classList.add('hidden'); return; }
+        const btn = e.target.closest('[data-sstyle]');
+        if (btn) applySoundStyle(btn.dataset.sstyle);
+      });
+    }
+    applySoundStyle(activeSoundStyle, true);
+
+    // === CHORD ENGINE + SVG GUITAR FRETBOARD + TRANSPOS / CAPO / SEDERHANAKAN ===
+    const CHORD_ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const CHORD_ALIAS = { 'Db': 'C#', 'D#': 'Eb', 'Gb': 'F#', 'G#': 'Ab', 'A#': 'Bb' };
+    const CHORD_VOICINGS = {
+      'C':     { frets: [-1,3,2,0,1,0], base: 1 },
+      'C#':    { frets: [-1,4,6,6,6,4], base: 4, barre: 4 },
+      'D':     { frets: [-1,-1,0,2,3,2], base: 1 },
+      'Eb':    { frets: [-1,6,8,8,8,6], base: 6, barre: 6 },
+      'E':     { frets: [0,2,2,1,0,0], base: 1 },
+      'F':     { frets: [1,3,3,2,1,1], base: 1, barre: 1 },
+      'F#':    { frets: [2,4,4,3,2,2], base: 2, barre: 2 },
+      'G':     { frets: [3,2,0,0,0,3], base: 1 },
+      'Ab':    { frets: [4,6,6,5,4,4], base: 4, barre: 4 },
+      'A':     { frets: [-1,0,2,2,2,0], base: 1 },
+      'Bb':    { frets: [-1,1,3,3,3,1], base: 1, barre: 1 },
+      'B':     { frets: [-1,2,4,4,4,2], base: 2, barre: 2 },
+      'Cm':    { frets: [-1,3,5,5,4,3], base: 3, barre: 3 },
+      'C#m':   { frets: [-1,4,6,6,5,4], base: 4, barre: 4 },
+      'Dm':    { frets: [-1,-1,0,2,3,1], base: 1 },
+      'Ebm':   { frets: [-1,6,8,8,7,6], base: 6, barre: 6 },
+      'Em':    { frets: [0,2,2,0,0,0], base: 1 },
+      'Fm':    { frets: [1,3,3,1,1,1], base: 1, barre: 1 },
+      'F#m':   { frets: [2,4,4,2,2,2], base: 2, barre: 2 },
+      'Gm':    { frets: [3,5,5,3,3,3], base: 3, barre: 3 },
+      'G#m':   { frets: [4,6,6,4,4,4], base: 4, barre: 4 },
+      'Am':    { frets: [-1,0,2,2,1,0], base: 1 },
+      'Bbm':   { frets: [-1,1,3,3,2,1], base: 1, barre: 1 },
+      'Bm':    { frets: [-1,2,4,4,3,2], base: 2, barre: 2 },
+      'Amaj7': { frets: [-1,0,2,1,2,0], base: 1 },
+      'Cmaj7': { frets: [-1,3,2,0,0,0], base: 1 },
+      'Dmaj7': { frets: [-1,-1,0,2,2,2], base: 1 },
+      'Emaj7': { frets: [0,2,1,1,0,0], base: 1 },
+      'Fmaj7': { frets: [-1,-1,3,2,1,0], base: 1 },
+      'Gmaj7': { frets: [3,2,0,0,0,2], base: 1 },
+      'A7':    { frets: [-1,0,2,0,2,0], base: 1 },
+      'B7':    { frets: [-1,2,1,2,0,2], base: 1 },
+      'C7':    { frets: [-1,3,2,3,1,0], base: 1 },
+      'D7':    { frets: [-1,-1,0,2,1,2], base: 1 },
+      'E7':    { frets: [0,2,0,1,0,0], base: 1 },
+      'G7':    { frets: [3,2,0,0,0,1], base: 1 },
+      'Am7':   { frets: [-1,0,2,0,1,0], base: 1 },
+      'Dm7':   { frets: [-1,-1,0,2,1,1], base: 1 },
+      'Em7':   { frets: [0,2,0,0,0,0], base: 1 }
+    };
+
+    const CURATED_CHORDS = [
+      { match: /aikotoba/i, base: 'E', seq: ['E', 'A', 'E', 'Amaj7', 'B', 'C#m', 'G#m', 'A', 'B', 'E'] },
+      { match: /birdbrain/i, base: 'C', seq: ['C', 'G', 'Am', 'F', 'C', 'G', 'Am', 'F'] },
+      { match: /dear/i, base: 'E', seq: ['E', 'B', 'C#m', 'G#m', 'A', 'E', 'F#m', 'B'] },
+      { match: /problems/i, base: 'Em', seq: ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D'] },
+      { match: /tosenbo|two-sided|rolling/i, base: 'Am', seq: ['Am', 'F', 'C', 'G', 'Am', 'F', 'G', 'Em'] }
+    ];
+
+    let chordState = { mode: 'orig', transpose: 0, capo: 0, simplify: false, baseKey: 'E', rawEvents: [] };
+
+    function parseChordName(ch) {
+      const m = String(ch || '').trim().match(/^([A-G][#b]?)(.*)$/);
+      if (!m) return null;
+      const root = CHORD_ALIAS[m[1]] || m[1];
+      return { root, qual: m[2] || '' };
+    }
+
+    function transposeChordName(ch, semitones) {
+      const p = parseChordName(ch);
+      if (!p) return ch;
+      const idx = CHORD_ROOTS.indexOf(p.root);
+      if (idx < 0) return ch;
+      const nextRoot = CHORD_ROOTS[((idx + semitones) % 12 + 12) % 12];
+      return nextRoot + p.qual;
+    }
+
+    function simplifyChordName(ch) {
+      const p = parseChordName(ch);
+      if (!p) return ch;
+      const q = p.qual;
+      if (q.startsWith('m') && !q.startsWith('maj')) return p.root + 'm';
+      return p.root;
+    }
+
+    function getVoicing(ch) {
+      if (CHORD_VOICINGS[ch]) return CHORD_VOICINGS[ch];
+      const simp = simplifyChordName(ch);
+      if (CHORD_VOICINGS[simp]) return CHORD_VOICINGS[simp];
+      const p = parseChordName(simp);
+      if (!p) return CHORD_VOICINGS['E'];
+      const idx = CHORD_ROOTS.indexOf(p.root);
+      const isMinor = p.qual === 'm';
+      const fret = ((idx - 4) + 12) % 12;
+      const b = Math.max(1, fret);
+      return {
+        frets: isMinor ? [b, b + 2, b + 2, b, b, b] : [b, b + 2, b + 2, b + 1, b, b],
+        base: b,
+        barre: b
+      };
+    }
+
+    function renderChordSvg(ch, size = 'lg') {
+      const v = getVoicing(ch);
+      const isLg = size === 'lg';
+      const w = isLg ? 132 : 58;
+      const h = isLg ? 148 : 66;
+      const padL = isLg ? 22 : 10;
+      const padT = isLg ? 22 : 11;
+      const gridW = w - padL - (isLg ? 14 : 6);
+      const gridH = h - padT - (isLg ? 12 : 6);
+      const strGap = gridW / 5;
+      const fretGap = gridH / 5;
+      let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
+      if (v.base === 1) {
+        svg += `<line x1="${padL}" y1="${padT}" x2="${padL + gridW}" y2="${padT}" stroke="#e4e4e7" stroke-width="${isLg ? 3.5 : 2}" />`;
+      } else {
+        svg += `<line x1="${padL}" y1="${padT}" x2="${padL + gridW}" y2="${padT}" stroke="#71717a" stroke-width="1" />`;
+        svg += `<text x="${padL - (isLg ? 6 : 3)}" y="${padT + fretGap * 0.65}" fill="#7dd3fc" font-size="${isLg ? 10 : 6}" text-anchor="end" font-family="monospace">${v.base}fr</text>`;
+      }
+      for (let f = 1; f <= 5; f++) {
+        const y = padT + f * fretGap;
+        svg += `<line x1="${padL}" y1="${y}" x2="${padL + gridW}" y2="${y}" stroke="rgba(255,255,255,0.22)" stroke-width="1" />`;
+      }
+      for (let s = 0; s < 6; s++) {
+        const x = padL + s * strGap;
+        svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + gridH}" stroke="rgba(255,255,255,0.28)" stroke-width="1" />`;
+      }
+      if (v.barre) {
+        const rel = v.barre - v.base + 1;
+        if (rel >= 1 && rel <= 5) {
+          const y = padT + (rel - 0.5) * fretGap;
+          const firstIdx = v.frets.findIndex((f) => f === v.barre);
+          const x1 = padL + Math.max(0, firstIdx) * strGap;
+          const x2 = padL + 5 * strGap;
+          svg += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#7dd3fc" stroke-width="${isLg ? 8 : 4}" stroke-linecap="round" opacity="0.9" />`;
+        }
+      }
+      v.frets.forEach((f, s) => {
+        const x = padL + s * strGap;
+        if (f < 0) {
+          const r = isLg ? 3.5 : 1.8;
+          const cy = padT - (isLg ? 10 : 5);
+          svg += `<path d="M${x - r},${cy - r} L${x + r},${cy + r} M${x + r},${cy - r} L${x - r},${cy + r}" stroke="#a1a1aa" stroke-width="${isLg ? 1.5 : 1}" />`;
+        } else if (f === 0) {
+          svg += `<circle cx="${x}" cy="${padT - (isLg ? 10 : 5)}" r="${isLg ? 4 : 2}" fill="none" stroke="#d4d4d8" stroke-width="${isLg ? 1.5 : 1}" />`;
+        } else {
+          const rel = f - v.base + 1;
+          if (rel >= 1 && rel <= 5) {
+            const cy = padT + (rel - 0.5) * fretGap;
+            svg += `<circle cx="${x}" cy="${cy}" r="${isLg ? 5.2 : 2.5}" fill="#7dd3fc" />`;
+          }
+        }
+      });
+      svg += `</svg>`;
+      return svg;
+    }
+
+    function strumChord(ch) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const v = getVoicing(ch);
+        const openHz = [82.41, 110.0, 146.83, 196.0, 246.94, 329.63];
+        const now = audioCtx.currentTime;
+        let delay = 0;
+        v.frets.forEach((f, i) => {
+          if (f < 0) return;
+          const freq = openHz[i] * Math.pow(2, f / 12);
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const filt = audioCtx.createBiquadFilter();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + delay);
+          filt.type = 'lowpass';
+          filt.frequency.setValueAtTime(1900, now + delay);
+          gain.gain.setValueAtTime(0.001, now + delay);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + delay + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 1.15);
+          osc.connect(filt);
+          filt.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + 1.2);
+          delay += 0.032;
+        });
+      } catch (_) {}
+    }
+
+    function getDisplayChord(ch) {
+      let shift = chordState.transpose - chordState.capo;
+      if (chordState.mode === 'keyc') {
+        const idx = CHORD_ROOTS.indexOf(parseChordName(chordState.baseKey)?.root || 'C');
+        if (idx >= 0) shift += (12 - idx) % 12;
+      }
+      let out = transposeChordName(ch, shift);
+      if (chordState.simplify || chordState.mode === 'easy') out = simplifyChordName(out);
+      return out;
+    }
+
+    function getTrackChordStorageKey(t) {
+      return t ? `xinnfn_chords_v1_${t.videoId || t.url || t.title}` : '';
+    }
+
+    function loadChordsForCurrentTrack() {
+      const t = playlist[trackIdx] || playlist[0];
+      if (!t) return;
+      const key = getTrackChordStorageKey(t);
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
+      const dur = (ytmModeActive ? ytmDurTime : audioEl.duration) || t.durationSec || 210;
+
+      if (saved && Array.isArray(saved.events) && saved.events.length) {
+        chordState.baseKey = saved.baseKey || parseChordName(saved.events[0].chord)?.root || 'E';
+        chordState.rawEvents = saved.events;
+      } else {
+        const curated = CURATED_CHORDS.find((c) => c.match.test(t.title || ''));
+        let seq, base;
+        if (curated) {
+          seq = curated.seq;
+          base = curated.base;
+        } else {
+          let h = 0;
+          const s = (t.title || '') + (t.artist || '');
+          for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+          const banks = [
+            { base: 'E', seq: ['E', 'B', 'C#m', 'G#m', 'A', 'E', 'F#m', 'B'] },
+            { base: 'C', seq: ['C', 'G', 'Am', 'Em', 'F', 'C', 'Dm', 'G'] },
+            { base: 'G', seq: ['G', 'D', 'Em', 'Bm', 'C', 'G', 'Am', 'D'] },
+            { base: 'D', seq: ['D', 'A', 'Bm', 'F#m', 'G', 'D', 'Em', 'A'] },
+            { base: 'A', seq: ['A', 'E', 'F#m', 'C#m', 'D', 'A', 'Bm', 'E'] }
+          ];
+          const pick = banks[h % banks.length];
+          base = pick.base;
+          seq = pick.seq;
+        }
+        chordState.baseKey = base;
+        const step = Math.max(4, Math.min(8, dur / (seq.length * 3)));
+        const events = [];
+        for (let sec = 0, idx = 0; sec < dur; sec += step, idx++) {
+          events.push({ time: sec, chord: seq[idx % seq.length] });
+        }
+        chordState.rawEvents = events;
+      }
+      renderChordUI(0, dur);
+    }
+
+    function renderChordUI(curSec = 0, durSec = 210) {
+      const events = chordState.rawEvents;
+      if (!events.length) return;
+      let activeIdx = 0;
+      for (let i = 0; i < events.length; i++) {
+        if (events[i].time <= curSec + 0.1) activeIdx = i;
+        else break;
+      }
+      const nextIdx = Math.min(events.length - 1, activeIdx + 1);
+      const curCh = getDisplayChord(events[activeIdx].chord);
+      const nextCh = getDisplayChord(events[nextIdx].chord);
+      const segStart = events[activeIdx].time;
+      const segEnd = nextIdx > activeIdx ? events[nextIdx].time : Math.max(durSec, segStart + 4);
+      const segPct = Math.max(0, Math.min(100, ((curSec - segStart) / Math.max(0.5, segEnd - segStart)) * 100));
+
+      const dispBase = getDisplayChord(chordState.baseKey);
+      const modeLbl = chordState.mode === 'keyc' ? 'Kunci C' : (chordState.mode === 'easy' ? 'Mudah' : 'Versi asli');
+      const pillText = `${modeLbl} · Kunci dasar: ${dispBase}${chordState.capo ? ` · Capo ${chordState.capo}` : ''}`;
+
+      ['mob', 'desk'].forEach((p) => {
+        const pillEl = document.getElementById(`${p}ChordPillText`);
+        const actEl = document.getElementById(`${p}ChordActiveName`);
+        const mainSvg = document.getElementById(`${p}ChordMainSvg`);
+        const nextEl = document.getElementById(`${p}ChordNextName`);
+        const nextBar = document.getElementById(`${p}ChordNextBar`);
+        const nextSvg = document.getElementById(`${p}ChordNextSvg`);
+        const tlEl = document.getElementById(`${p}ChordTimeline`);
+        if (pillEl) pillEl.textContent = pillText;
+        if (actEl) actEl.textContent = curCh;
+        if (mainSvg && mainSvg.dataset.ch !== curCh) {
+          mainSvg.dataset.ch = curCh;
+          mainSvg.innerHTML = renderChordSvg(curCh, 'lg');
+        }
+        if (nextEl) nextEl.textContent = nextCh;
+        if (nextBar) nextBar.style.width = `${segPct}%`;
+        if (nextSvg && nextSvg.dataset.ch !== nextCh) {
+          nextSvg.dataset.ch = nextCh;
+          nextSvg.innerHTML = renderChordSvg(nextCh, 'sm');
+        }
+        if (tlEl) {
+          const sig = `${events.length}_${dispBase}_${chordState.simplify}_${chordState.transpose}_${chordState.capo}_${chordState.mode}`;
+          if (tlEl.dataset.sig !== sig) {
+            tlEl.dataset.sig = sig;
+            tlEl.innerHTML = events.slice(0, 32).map((ev, i) => {
+              const dc = getDisplayChord(ev.chord);
+              return `<button type="button" data-chidx="${i}" data-chtime="${ev.time}" class="px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.06] text-xs font-medium shrink-0 transition-colors">${dc}</button>`;
+            }).join('');
+          }
+          tlEl.querySelectorAll('[data-chidx]').forEach((b) => {
+            const isAct = Number(b.dataset.chidx) === activeIdx;
+            b.className = isAct
+              ? 'px-3.5 py-1.5 rounded-full border border-[#7dd3fc] bg-[#7dd3fc]/20 text-[#7dd3fc] text-xs font-semibold shrink-0'
+              : 'px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.06] text-white/75 text-xs shrink-0';
+          });
+        }
+      });
+    }
+
+    function syncChordProgress(curSec, durSec) {
+      const mobOpen = typeof mobMediaMode !== 'undefined' && mobMediaMode === 'chord';
+      const deskOpen = typeof deskMediaMode !== 'undefined' && deskMediaMode === 'chord';
+      if (!mobOpen && !deskOpen) return;
+      renderChordUI(curSec, durSec);
+    }
+
+    const mobModeChordBtn = document.getElementById('mobModeChordBtn');
+    const mobChordView = document.getElementById('mobChordView');
+    const mobLyricsSection = document.getElementById('mobLyricsSection');
+    const mobHeroWrap = document.getElementById('mobHeroWrap');
+    const deskModeChordBtn = document.getElementById('deskModeChordBtn');
+    const deskChordStage = document.getElementById('deskChordStage');
+    const chordSheetModal = document.getElementById('chordSheetModal');
+
+    function applyMobileMediaButtons() {
+      const m = mobMediaMode;
+      if (mobModeSongBtn) mobModeSongBtn.className = m === 'song' ? 'px-3 py-1 rounded-full bg-white/20 text-white font-medium' : 'px-3 py-1 rounded-full text-white/65';
+      if (mobModeVideoBtn) mobModeVideoBtn.className = m === 'video' ? 'px-3 py-1 rounded-full bg-white/20 text-white font-medium' : 'px-3 py-1 rounded-full text-white/65';
+      if (mobModeChordBtn) mobModeChordBtn.className = m === 'chord' ? 'px-3 py-1 rounded-full bg-white/20 text-white font-medium' : 'px-3 py-1 rounded-full text-white/65';
+      const isChord = m === 'chord';
+      if (mobChordView) mobChordView.classList.toggle('hidden', !isChord);
+      if (mobLyricsSection) mobLyricsSection.classList.toggle('hidden', isChord);
+      if (mobHeroWrap) mobHeroWrap.classList.toggle('hidden', isChord);
+      if (isChord) loadChordsForCurrentTrack();
+    }
+    if (mobModeSongBtn) mobModeSongBtn.addEventListener('click', () => { mobMediaMode = 'song'; applyMobileMediaButtons(); syncMobileViewMode(); });
+    if (mobModeVideoBtn) mobModeVideoBtn.addEventListener('click', () => { if (playlist[trackIdx]?.type !== 'ytm') return; mobMediaMode = 'video'; applyMobileMediaButtons(); syncMobileViewMode(); });
+    if (mobModeChordBtn) mobModeChordBtn.addEventListener('click', () => { mobMediaMode = 'chord'; applyMobileMediaButtons(); syncMobileViewMode(); });
+
+    function applyDesktopChordStage() {
+      const isChord = deskMediaMode === 'chord';
+      const isYtm = Boolean(playlist[trackIdx]?.type === 'ytm' && ytmModeActive);
+      if (deskModeVideoBtn) deskModeVideoBtn.classList.toggle('hidden', !isYtm);
+      if (deskModeSongBtn) deskModeSongBtn.className = deskMediaMode === 'song' ? 'px-2.5 py-0.5 rounded-full accent-bg text-white font-medium' : 'px-2.5 py-0.5 rounded-full text-muted hover:text-[#ff4d2e]';
+      if (deskModeVideoBtn) deskModeVideoBtn.className = deskMediaMode === 'video' ? 'px-2.5 py-0.5 rounded-full accent-bg text-white font-medium' : 'px-2.5 py-0.5 rounded-full text-muted hover:text-[#ff4d2e]';
+      if (deskModeChordBtn) deskModeChordBtn.className = isChord ? 'px-2.5 py-0.5 rounded-full accent-bg text-white font-medium' : 'px-2.5 py-0.5 rounded-full text-muted hover:text-[#ff4d2e]';
+      if (deskChordStage) deskChordStage.classList.toggle('hidden', !isChord);
+      if (lyricsBody) lyricsBody.classList.toggle('hidden', isChord);
+      if (isChord) loadChordsForCurrentTrack();
+    }
+    if (deskModeChordBtn) deskModeChordBtn.addEventListener('click', () => { deskMediaMode = 'chord'; syncDesktopVideoDock(); applyDesktopChordStage(); });
+    if (deskModeSongBtn) deskModeSongBtn.addEventListener('click', () => { applyDesktopChordStage(); });
+    if (deskModeVideoBtn) deskModeVideoBtn.addEventListener('click', () => { applyDesktopChordStage(); });
+
+    const _origSyncDesk = syncDesktopVideoDock;
+    syncDesktopVideoDock = function() {
+      _origSyncDesk();
+      if (deskMediaToggle) deskMediaToggle.classList.remove('hidden');
+      applyDesktopChordStage();
+    };
+
+    function refreshChordSheet() {
+      if (!chordSheetModal) return;
+      chordSheetModal.querySelectorAll('.chord-mode-btn').forEach((b) => {
+        const act = b.dataset.cmode === chordState.mode;
+        b.className = act ? 'chord-mode-btn py-1.5 rounded-full bg-white/20 text-white font-medium' : 'chord-mode-btn py-1.5 rounded-full text-white/75';
+      });
+      const baseEl = document.getElementById('chordSheetBaseKey');
+      if (baseEl) baseEl.textContent = `Kunci dasar: ${getDisplayChord(chordState.baseKey)}`;
+      const tv = document.getElementById('chordTransVal');
+      const cv = document.getElementById('chordCapoVal');
+      if (tv) tv.textContent = chordState.transpose > 0 ? `+${chordState.transpose}` : String(chordState.transpose);
+      if (cv) cv.textContent = String(chordState.capo);
+      const sw = document.getElementById('chordSimplifyToggle');
+      const kn = document.getElementById('chordSimplifyKnob');
+      if (sw && kn) {
+        sw.setAttribute('aria-checked', String(chordState.simplify));
+        sw.className = chordState.simplify ? 'w-12 h-7 rounded-full bg-[#7dd3fc] p-1 transition-colors flex items-center' : 'w-12 h-7 rounded-full bg-white/20 p-1 transition-colors flex items-center';
+        kn.style.transform = chordState.simplify ? 'translateX(20px)' : 'translateX(0)';
+      }
+      const grid = document.getElementById('chordUsedGrid');
+      if (grid) {
+        const uniq = [...new Set(chordState.rawEvents.map((e) => getDisplayChord(e.chord)))];
+        grid.innerHTML = uniq.map((ch) => `
+          <button type="button" data-strum="${ch}" class="px-2.5 py-2 rounded-xl bg-white/[0.06] border border-white/10 hover:border-[#7dd3fc] flex flex-col items-center shrink-0">
+            <span class="text-sm font-semibold text-[#7dd3fc] mb-1">${ch}</span>
+            ${renderChordSvg(ch, 'sm')}
+          </button>`).join('');
+      }
+      renderChordUI(ytmModeActive ? ytmCurTime : (audioEl.currentTime || 0), ytmModeActive ? ytmDurTime : (audioEl.duration || 210));
+    }
+
+    function openChordSheet() {
+      loadChordsForCurrentTrack();
+      refreshChordSheet();
+      if (chordSheetModal) chordSheetModal.classList.remove('hidden');
+    }
+
+    ['mobChordPillBtn', 'deskChordPillBtn', 'deskChordSettingsBtn'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', openChordSheet);
+    });
+    ['mobChordMainCard', 'deskChordMainCard'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => {
+        const ch = el.querySelector('[id$="ChordActiveName"]')?.textContent;
+        if (ch) strumChord(ch);
+      });
+    });
+    ['mobChordTimeline', 'deskChordTimeline'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-chtime]');
+        if (!b) return;
+        const sec = Number(b.dataset.chtime);
+        if (ytmModeActive) { ytmCurTime = sec; sendYtmCmd('seekTo', [sec, true]); }
+        else if (playlist[trackIdx]?.type === 'file') { audioEl.currentTime = sec; }
+        strumChord(b.textContent.trim());
+      });
+    });
+
+    if (chordSheetModal) {
+      chordSheetModal.addEventListener('click', (e) => {
+        if (e.target === chordSheetModal) { chordSheetModal.classList.add('hidden'); return; }
+        const mb = e.target.closest('.chord-mode-btn');
+        if (mb) { chordState.mode = mb.dataset.cmode; refreshChordSheet(); return; }
+        const st = e.target.closest('[data-strum]');
+        if (st) { strumChord(st.dataset.strum); return; }
+      });
+      document.getElementById('chordSheetCloseBtn')?.addEventListener('click', () => chordSheetModal.classList.add('hidden'));
+      document.getElementById('chordTransDownBtn')?.addEventListener('click', () => { chordState.transpose = Math.max(-11, chordState.transpose - 1); refreshChordSheet(); });
+      document.getElementById('chordTransUpBtn')?.addEventListener('click', () => { chordState.transpose = Math.min(11, chordState.transpose + 1); refreshChordSheet(); });
+      document.getElementById('chordCapoDownBtn')?.addEventListener('click', () => { chordState.capo = Math.max(0, chordState.capo - 1); refreshChordSheet(); });
+      document.getElementById('chordCapoUpBtn')?.addEventListener('click', () => { chordState.capo = Math.min(11, chordState.capo + 1); refreshChordSheet(); });
+      document.getElementById('chordSimplifyToggle')?.addEventListener('click', () => { chordState.simplify = !chordState.simplify; refreshChordSheet(); });
+      document.getElementById('chordEditToggleBtn')?.addEventListener('click', () => {
+        const box = document.getElementById('chordEditorBox');
+        const inp = document.getElementById('chordEditorInput');
+        if (box) box.classList.toggle('hidden');
+        if (inp) inp.value = chordState.rawEvents.slice(0, 16).map((e) => e.chord).join(' ');
+      });
+      document.getElementById('chordEditorSaveBtn')?.addEventListener('click', () => {
+        const raw = (document.getElementById('chordEditorInput')?.value || '').trim();
+        if (!raw) return;
+        const dur = (ytmModeActive ? ytmDurTime : audioEl.duration) || 210;
+        const timed = [];
+        const re = /\[(\d+):(\d+(?:\.\d+)?)\]\s*([A-G][#b]?[^\s\[]*)/g;
+        let m;
+        while ((m = re.exec(raw)) !== null) {
+          timed.push({ time: Number(m[1]) * 60 + Number(m[2]), chord: m[3] });
+        }
+        let events = timed;
+        if (!events.length) {
+          const toks = raw.split(/[\s,|]+/).filter((x) => parseChordName(x));
+          if (!toks.length) return;
+          const step = Math.max(3, dur / Math.max(toks.length * 2, 8));
+          events = [];
+          for (let sec = 0, i = 0; sec < dur; sec += step, i++) events.push({ time: sec, chord: toks[i % toks.length] });
+        }
+        const t = playlist[trackIdx];
+        const baseKey = parseChordName(events[0].chord)?.root || 'E';
+        try { localStorage.setItem(getTrackChordStorageKey(t), JSON.stringify({ baseKey, events })); } catch (_) {}
+        document.getElementById('chordEditorBox')?.classList.add('hidden');
+        loadChordsForCurrentTrack();
+        refreshChordSheet();
+      });
+      document.getElementById('chordEditorResetBtn')?.addEventListener('click', () => {
+        try { localStorage.removeItem(getTrackChordStorageKey(playlist[trackIdx])); } catch (_) {}
+        document.getElementById('chordEditorBox')?.classList.add('hidden');
+        loadChordsForCurrentTrack();
+        refreshChordSheet();
+      });
+    }
   </script>
-  <div id="cursorDot" class="hidden" aria-hidden="true"></div>
+  <div id="cursorDot"  class="hidden" aria-hidden="true"></div>
   <div id="cursorRing" class="hidden" aria-hidden="true"></div>
 </body>
 </html>
